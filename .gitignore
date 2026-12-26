@@ -1,0 +1,28 @@
+# build outputs (C++ / Pascal / pmmake)
+build-*/
+build-zsdstudio/
+build-zsdstudio2/
+build-zsdmcp/
+deploy/
+models/
+*.obj
+*.dcu
+*.ppu
+*.compiled
+*.o
+*.a
+*.exp
+*.exe
+*.dll
+*.res
+# runtime evidence, logs and generated media
+*.log
+source-data/
+__pycache__/
+*.pyc
+# editor / OS
+.vs/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
