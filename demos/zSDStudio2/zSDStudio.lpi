@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+    <ProjectOptions>
+        <Version Value="12"/>
+        <PathDelim Value="\"/>
+        <General>
+            <SessionStorage Value="InProjectDir"/>
+            <Title Value="zSDStudio2"/>
+            <Scaled Value="True"/>
+            <ResourceType Value="res"/>
+            <Icon Value="0"/>
+        </General>
+        <BuildModes Count="1">
+            <Item1 Name="Release" Default="True">
+                <CompilerOptions>
+                    <Version Value="11"/>
+                    <PathDelim Value="\"/>
+                    <Target>
+                        <Filename Value="..\..\deploy\zSDStudio"/>
+                    </Target>
+                    <SearchPaths>
+                        <IncludeFiles Value="$(ProjOutDir)"/>
+                        <OtherUnitFiles Value="..\..\clients\pascal;..\zSDStudio"/>
+                        <UnitOutputDirectory Value="..\..\build-zsdstudio2"/>
+                    </SearchPaths>
+                    <CodeGeneration>
+                        <Optimizations>
+                            <OptimizationLevel Value="3"/>
+                        </Optimizations>
+                    </CodeGeneration>
+                    <Linking>
+                        <Debugging>
+                            <GenerateDebugInfo Value="False"/>
+                            <StripSymbols Value="True"/>
+                        </Debugging>
+                        <Options>
+                            <Win32>
+                                <GraphicApplication Value="True"/>
+                            </Win32>
+                        </Options>
+                    </Linking>
+                </CompilerOptions>
+            </Item1>
+        </BuildModes>
+        <RunParams>
+            <FormatVersion Value="2"/>
+        </RunParams>
+        <RequiredPackages>
+            <Item>
+                <PackageName Value="LCL"/>
+            </Item>
+            <Item>
+                <PackageName Value="LCL"/>
+            </Item>
+        </RequiredPackages>
+        <Units>
+            <Unit>
+                <Filename Value="zSDStudio.lpr"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsd2.studio.pas"/>
+                <ComponentName Value="zSDStudioForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsd2.editor.pas"/>
+                <ComponentName Value="zSDEditForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsd2.core.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsd2.raster.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zsd2.theme.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+        </Units>
+    </ProjectOptions>
+    <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+            <Filename Value="..\..\deploy\zSDStudio"/>
+        </Target>
+        <SearchPaths>
+            <IncludeFiles Value="$(ProjOutDir)"/>
+            <OtherUnitFiles Value="..\..\clients\pascal;..\zSDStudio"/>
+            <UnitOutputDirectory Value="..\..\build-zsdstudio2"/>
+        </SearchPaths>
+        <CodeGeneration>
+            <Optimizations>
+                <OptimizationLevel Value="3"/>
+            </Optimizations>
+        </CodeGeneration>
+        <Linking>
+            <Debugging>
+                <GenerateDebugInfo Value="False"/>
+                <StripSymbols Value="True"/>
+            </Debugging>
+            <Options>
+                <Win32>
+                    <GraphicApplication Value="True"/>
+                </Win32>
+            </Options>
+        </Linking>
+    </CompilerOptions>
+    <Debugging>
+        <Exceptions>
+            <Item>
+                <Name Value="EAbort"/>
+            </Item>
+            <Item>
+                <Name Value="EFOpenError"/>
+            </Item>
+        </Exceptions>
+    </Debugging>
+</CONFIG>

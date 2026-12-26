@@ -1,0 +1,33 @@
+{
+  "id": "flux1-schnell",
+  "name": "FLUX.1 schnell",
+  "family": "flux1",
+  "description": "FLUX.1 schnell GGUF Q4_K — 4 步 1024 出图（VAE ae + CLIP-L + T5-XXL）",
+  "aliases": [
+    "flux-schnell",
+    "flux1"
+  ],
+  "tags": [
+    "flux",
+    "fast",
+    "gguf"
+  ],
+  "diffusion_model": "flux1/flux1-schnell/flux1-schnell-q4_k.gguf",
+  "vae": "shared/ae.safetensors",
+  "clip_l": "shared/clip_l.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "defaults": {
+    "scheduler": "discrete",
+    "cfg_scale": 1.0,
+    "clip_skip": 0,
+    "sampler": "euler",
+    "steps": 4,
+    "width": 1024,
+    "height": 1024
+  },
+  "upstream": "black-forest-labs/FLUX.1-schnell",
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  }
+}

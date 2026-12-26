@@ -1,0 +1,31 @@
+{
+  "id": "sd-turbo",
+  "name": "SD Turbo",
+  "family": "sd",
+  "description": "Stable Diffusion Turbo — 1~4 步出图，512x512 最快基线（GPU/CPU 冒烟默认模型）",
+  "aliases": [
+    "sd_turbo",
+    "turbo"
+  ],
+  "tags": [
+    "sd1.5",
+    "fast",
+    "default"
+  ],
+  "default": true,
+  "model": "sd/sd-turbo/sd_turbo.safetensors",
+  "defaults": {
+    "scheduler": "discrete",
+    "cfg_scale": 1.0,
+    "clip_skip": 0,
+    "sampler": "euler_a",
+    "steps": 2,
+    "width": 512,
+    "height": 512
+  },
+  "upstream": "stabilityai/sd-turbo",
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  }
+}

@@ -1,0 +1,46 @@
+// zSDCPP-LF - pmmake project manifest (Lazarus/FPC tools)
+// Build all registered tools:  pmmake pmmake.pms --build --mode=Release --rebuild
+// Dry-run preview:             pmmake pmmake.pms --dry-run
+defaults begin
+  kind        = lcl;
+  apptype     = gui;
+  unitpath    = 'clients\pascal';
+  output      = 'deploy';
+  optimize    = 2;
+  debuginfo   = off;
+  modes       = Release;
+  defaultmode = Release;
+end
+
+project zSDStudio2 begin
+  source   = 'demos\zSDStudio2\zSDStudio.lpr';
+  units    = 'demos\zSDStudio2\zsd2.studio.pas',
+             'demos\zSDStudio2\zsd2.editor.pas',
+             'demos\zSDStudio2\zsd2.core.pas',
+             'demos\zSDStudio2\zsd2.raster.pas',
+             'demos\zSDStudio2\zsd2.theme.pas';
+  unitpath = 'clients\pascal', 'demos\zSDStudio';
+  output   = 'deploy';
+  intdir   = '..\..\build-zsdstudio2';
+  requires = LCL;
+end
+
+project zSDStudioLegacy begin
+  source   = 'demos\zSDStudio\zSDStudio.lpr';
+  units    = 'demos\zSDStudio\zSDStudioForm.pas';
+  unitpath = 'clients\pascal', 'demos\zSDStudio';
+  output   = 'deploy\legacy';
+  intdir   = '..\..\build-zsdstudio';
+  requires = LCL;
+end
+
+project zSDMCP begin
+  kind      = console;
+  apptype   = console;
+  source    = 'demos\zSDMCP\zsd_mcp.lpr';
+  units     = 'clients\pascal\zSDCPP.MCP.pas';
+  unitpath  = 'clients\pascal';
+  output    = 'deploy';
+  intdir    = '..\..\build-zsdmcp';
+  requires  = FCL;
+end

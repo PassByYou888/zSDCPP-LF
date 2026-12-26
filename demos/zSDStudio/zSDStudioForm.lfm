@@ -1,0 +1,477 @@
+object zSDStudioForm: TzSDStudioForm
+  Left = 180
+  Top = 60
+  Width = 1260
+  Height = 930
+  Constraints.MinHeight = 820
+  Constraints.MinWidth = 1120
+  Caption = 'zSDCPP × LingoFuse 文生图工作台（LCL）'
+  ClientHeight = 930
+  ClientWidth = 1260
+  Color = clBtnFace
+  Font.Charset = GB2312_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -16
+  Font.Name = 'Microsoft YaHei UI'
+  Font.Style = []
+  Position = poScreenCenter
+  OnClose = FormClose
+  OnCreate = FormCreate
+  TextHeight = 21
+  object pnlHeader: TPanel
+    Left = 0
+    Top = 0
+    Width = 1260
+    Height = 190
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblTitle: TLabel
+      Left = 16
+      Top = 8
+      Width = 900
+      Height = 34
+      Anchors = [akLeft, akTop, akRight]
+      Caption = 'zSDCPP × LingoFuse 文生图工作台'
+      Font.Color = clNavy
+      Font.Height = -24
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Transparent = True
+    end
+    object lblPurpose: TLabel
+      Left = 16
+      Top = 46
+      Width = 1228
+      Height = 44
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = '用途：通过 LingoFuse 本地服务调用 stable-diffusion.cpp，在 GPU（CUDA）或 CPU 后端上做文生图，验证 C++ 服务、Pascal 客户端与模型包整链路。点击路径：选后端 → 点【刷新模型】选模型 → 填提示词与参数 → 点【开始生成】→ 在右侧看图与结果，底部日志同步写入 <exe>_run.log。'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      WordWrap = True
+    end
+    object gbBackend: TGroupBox
+      Left = 16
+      Top = 90
+      Width = 560
+      Height = 98
+      Caption = '服务后端（--backend）'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 0
+      object rbAuto: TRadioButton
+        Left = 12
+        Top = 46
+        Width = 220
+        Height = 32
+        Caption = 'auto（优先 GPU）'
+        Checked = True
+        TabOrder = 0
+        TabStop = True
+      end
+      object rbGpu: TRadioButton
+        Left = 236
+        Top = 46
+        Width = 150
+        Height = 32
+        Caption = 'gpu（强制 CUDA）'
+        TabOrder = 1
+      end
+      object rbCpu: TRadioButton
+        Left = 392
+        Top = 46
+        Width = 156
+        Height = 32
+        Caption = 'cpu（强制 CPU）'
+        TabOrder = 2
+      end
+    end
+    object btnRefresh: TButton
+      Left = 560
+      Top = 138
+      Width = 120
+      Height = 38
+      Anchors = [akLeft, akTop]
+      Caption = '刷新模型'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 1
+      OnClick = btnRefreshClick
+    end
+    object btnStatus: TButton
+      Left = 688
+      Top = 138
+      Width = 120
+      Height = 38
+      Anchors = [akLeft, akTop]
+      Caption = '服务状态'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 2
+      OnClick = btnStatusClick
+    end
+    object btnShutdown: TButton
+      Left = 816
+      Top = 138
+      Width = 120
+      Height = 38
+      Anchors = [akLeft, akTop]
+      Caption = '停止服务'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 3
+      OnClick = btnShutdownClick
+    end
+    object lblStatus: TLabel
+      Left = 944
+      Top = 144
+      Width = 300
+      Height = 24
+      Anchors = [akTop, akRight]
+      Alignment = taRightJustify
+      AutoSize = False
+      Caption = '就绪：先点【刷新模型】连接/拉起服务'
+      Layout = tlCenter
+    end
+  end
+  object pnlLeft: TPanel
+    Left = 0
+    Top = 190
+    Width = 446
+    Height = 564
+    Align = alLeft
+    BevelOuter = bvLowered
+    TabOrder = 1
+    object lblModel: TLabel
+      Left = 12
+      Top = 8
+      Width = 120
+      Height = 22
+      Caption = '模型包'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object cbModel: TComboBox
+      Left = 12
+      Top = 32
+      Width = 422
+      Height = 29
+      Style = csDropDownList
+      TabOrder = 0
+    end
+    object lblPrompt: TLabel
+      Left = 12
+      Top = 66
+      Width = 120
+      Height = 22
+      Caption = '提示词 prompt'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object memoPrompt: TMemo
+      Left = 12
+      Top = 90
+      Width = 422
+      Height = 78
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      ScrollBars = ssVertical
+      TabOrder = 1
+      WordWrap = True
+    end
+    object lblNegative: TLabel
+      Left = 12
+      Top = 172
+      Width = 180
+      Height = 22
+      Caption = '反向提示词 negative'
+      ParentFont = False
+    end
+    object edNegative: TEdit
+      Left = 12
+      Top = 196
+      Width = 422
+      Height = 29
+      TabOrder = 2
+    end
+    object lblW: TLabel
+      Left = 12
+      Top = 232
+      Width = 40
+      Height = 22
+      Caption = '宽'
+      ParentFont = False
+    end
+    object edW: TEdit
+      Left = 52
+      Top = 228
+      Width = 78
+      Height = 29
+      TabOrder = 3
+      Text = '512'
+    end
+    object lblH: TLabel
+      Left = 140
+      Top = 232
+      Width = 40
+      Height = 22
+      Caption = '高'
+      ParentFont = False
+    end
+    object edH: TEdit
+      Left = 180
+      Top = 228
+      Width = 78
+      Height = 29
+      TabOrder = 4
+      Text = '512'
+    end
+    object lblSteps: TLabel
+      Left = 268
+      Top = 232
+      Width = 52
+      Height = 22
+      Caption = '步数'
+      ParentFont = False
+    end
+    object edSteps: TEdit
+      Left = 322
+      Top = 228
+      Width = 52
+      Height = 29
+      TabOrder = 5
+      Text = '1'
+    end
+    object lblCfg: TLabel
+      Left = 380
+      Top = 232
+      Width = 36
+      Height = 22
+      Caption = 'CFG'
+      ParentFont = False
+    end
+    object edCfg: TEdit
+      Left = 416
+      Top = 228
+      Width = 52
+      Height = 29
+      TabOrder = 6
+      Text = '1.0'
+    end
+    object lblSeed: TLabel
+      Left = 12
+      Top = 264
+      Width = 60
+      Height = 22
+      Caption = '种子'
+      ParentFont = False
+    end
+    object edSeed: TEdit
+      Left = 12
+      Top = 288
+      Width = 150
+      Height = 29
+      TabOrder = 7
+      Text = '42'
+    end
+    object chkVaeTiling: TCheckBox
+      Left = 180
+      Top = 291
+      Width = 254
+      Height = 24
+      Caption = 'VAE 分块解码（省显存）'
+      TabOrder = 8
+    end
+    object lblOutDir: TLabel
+      Left = 12
+      Top = 324
+      Width = 150
+      Height = 22
+      Caption = '输出目录（可留空）'
+      ParentFont = False
+    end
+    object edOutDir: TEdit
+      Left = 12
+      Top = 348
+      Width = 422
+      Height = 29
+      TabOrder = 9
+    end
+    object lblFilename: TLabel
+      Left = 12
+      Top = 384
+      Width = 180
+      Height = 22
+      Caption = '输出文件名（可留空）'
+      ParentFont = False
+    end
+    object edFilename: TEdit
+      Left = 12
+      Top = 408
+      Width = 422
+      Height = 29
+      TabOrder = 10
+    end
+    object lblHint: TLabel
+      Left = 12
+      Top = 444
+      Width = 422
+      Height = 68
+      AutoSize = False
+      Caption = '提示：sd-turbo 用 512x512、1~2 步、CFG 1.0；SD 1.5 用 20 步、CFG 7.0。模型不入库，用 scripts\download_models.py 下载到模型根（或设 ZSDCPP_MODELS）。'
+      Font.Color = clGray
+      Font.Height = -14
+      ParentFont = False
+      WordWrap = True
+    end
+    object btnGenerate: TButton
+      Left = 12
+      Top = 520
+      Width = 422
+      Height = 48
+      Caption = '开始生成'
+      Default = True
+      Font.Color = clGreen
+      Font.Height = -18
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 11
+      OnClick = btnGenerateClick
+    end
+  end
+  object pnlRight: TPanel
+    Left = 446
+    Top = 190
+    Width = 814
+    Height = 564
+    Align = alClient
+    BevelOuter = bvLowered
+    TabOrder = 2
+    object lblResultCap: TLabel
+      Left = 0
+      Top = 0
+      Width = 814
+      Height = 28
+      Align = alTop
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '生成结果（图像预览）'
+      Font.Color = clNavy
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Layout = tlCenter
+    end
+    object imgPreview: TImage
+      Left = 0
+      Top = 28
+      Width = 814
+      Height = 366
+      Align = alClient
+      Center = True
+      Proportional = True
+      Stretch = True
+    end
+    object lblInfoCap: TLabel
+      Left = 0
+      Top = 394
+      Width = 814
+      Height = 32
+      Align = alBottom
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '服务与结果信息（JSON 摘要同步写入 <exe>_last.json）'
+      Font.Color = clNavy
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Layout = tlCenter
+    end
+    object memoInfo: TMemo
+      Left = 0
+      Top = 420
+      Width = 814
+      Height = 144
+      Align = alBottom
+      Font.Charset = GB2312_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -16
+      Font.Name = 'Consolas'
+      Font.Style = []
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoVertical
+      TabOrder = 0
+      WordWrap = True
+    end
+  end
+  object pnlBottom: TPanel
+    Left = 0
+    Top = 720
+    Width = 1260
+    Height = 160
+    Align = alBottom
+    BevelOuter = bvLowered
+    TabOrder = 3
+    object lblLogCap: TLabel
+      Left = 0
+      Top = 0
+      Width = 1260
+      Height = 32
+      Align = alTop
+      Alignment = taCenter
+      AutoSize = False
+      Caption = '运行日志（同步写入 <exe>_run.log）'
+      Font.Color = clNavy
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      Layout = tlCenter
+    end
+    object memoLog: TMemo
+      Left = 0
+      Top = 26
+      Width = 1260
+      Height = 134
+      Align = alClient
+      Font.Charset = GB2312_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -16
+      Font.Name = 'Consolas'
+      Font.Style = []
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoVertical
+      TabOrder = 0
+      WordWrap = False
+    end
+  end
+  object Timer1: TTimer
+    Interval = 40
+    OnTimer = Timer1Timer
+    Left = 1160
+    Top = 800
+  end
+  object TimerAuto: TTimer
+    Enabled = False
+    Interval = 400
+    OnTimer = TimerAutoTimer
+    Left = 1200
+    Top = 800
+  end
+end

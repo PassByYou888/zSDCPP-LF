@@ -1,0 +1,29 @@
+{
+  "id": "sd15",
+  "name": "Stable Diffusion 1.5",
+  "family": "sd",
+  "description": "Stable Diffusion 1.5 官方底模，512x512 经典基线",
+  "aliases": [
+    "sd1.5",
+    "sd-1.5",
+    "v1-5"
+  ],
+  "tags": [
+    "sd1.5"
+  ],
+  "model": "sd/sd15/v1-5-pruned-emaonly.safetensors",
+  "defaults": {
+    "scheduler": "discrete",
+    "cfg_scale": 7.0,
+    "clip_skip": 0,
+    "sampler": "euler_a",
+    "steps": 20,
+    "width": 512,
+    "height": 512
+  },
+  "upstream": "runwayml/stable-diffusion-v1-5",
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  }
+}

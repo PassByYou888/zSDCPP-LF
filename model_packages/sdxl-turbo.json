@@ -1,0 +1,28 @@
+{
+  "id": "sdxl-turbo",
+  "name": "SDXL Turbo",
+  "family": "sdxl",
+  "description": "SDXL Turbo — 1~4 步 512/1024 出图，cfg=1",
+  "aliases": [
+    "sdxl_turbo"
+  ],
+  "tags": [
+    "sdxl",
+    "fast"
+  ],
+  "model": "sd/sdxl-turbo/sd_xl_turbo_1.0_fp16.safetensors",
+  "defaults": {
+    "scheduler": "discrete",
+    "cfg_scale": 1.0,
+    "clip_skip": 0,
+    "sampler": "euler_a",
+    "steps": 2,
+    "width": 512,
+    "height": 512
+  },
+  "upstream": "stabilityai/sdxl-turbo",
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  }
+}
