@@ -1,0 +1,68 @@
+# zSDCPP-LF
+
+> Z-Series multilingual tool (LingoFuse ecosystem) wrapping stable-diffusion.cpp as a LingoFuse Passthrough service (GPU + CPU variants) with the zSDStudio desktop workbench, CLI, MCP gateway and ModelScope-hosted model packages. MIT licensed.
+
+## Identity
+
+- Name: zSDCPP-LF
+- Type: C++ open-source project + local IPC service + Pascal tool suite (product-oriented tool)
+- License: MIT (project code); upstream stable-diffusion.cpp MIT; runtimes keep their own licenses (see THIRD_PARTY_NOTICES.md)
+- Upstream engine: stable-diffusion.cpp commit 9496c7b (ggml-based new C API)
+- Models: 9 packages, weights hosted on ModelScope PassByYou888/sd-models series, NOT in the repo
+- Showcase / downloads: https://zpascal.net/ ; GitHub / Gitee Releases
+
+## Service
+
+- GPU exe: deploy\gpu\zsd_lf_service.exe (built with -DZSDCPP_BACKEND=gpu; --backend auto -> cuda:0, falls back to cpu)
+- CPU exe: deploy\cpu\zsd_lf_service.exe (built with -DZSDCPP_BACKEND=cpu; --backend gpu -> exit 7, no silent downgrade)
+- LingoFuse App: ZSD ; Endpoint: ipc:zsd
+- CLI flags: --endpoint --app --models --output-dir --backend/--device --gpu-index --threads --auto-download --model-source
+- Exit codes: 0 ok, 1 bad args/internal, 2 model scan failed, 3 LingoFuse runtime/prepare failed, 4 LF_CreateApp failed, 5 LF_RegisterCall failed, 6 LF_PrepareDone failed, 7 backend unavailable
+- APIs: info, status, list_models, txt2img, img2img, generate, shutdown
+- Envelopes: {"ok":true,"v":1,"api":"generate","data":{...},"meta":{"api","elapsed_ms","ts"}} ; errors {"ok":false,"v":1,"api":...,"error":{"code","message"},"meta":{...}}
+- generate params: model, prompt, negative_prompt, width, height, steps, cfg_scale, seed, sampler, scheduler, clip_skip, batch_count, strength, flow_shift, vae_tiling, init_image, mask_image, output_dir, filename, options{}
+- generate data: elapsed_ms, model, family, mode, width, height, steps, cfg_scale, seed, sampler, scheduler, backend, backend_variant, device, sd_version, sd_revision, images[{path,filename,index,width,height,channels,bytes}]
+
+## Pascal tools
+
+- Units in clients\pascal: zSDCPP.Types, zSDCPP.Json, zSDCPP.Protocol, zSDCPP.Client, zSDCPP.Service.Manager, zSDCPP.MCP, lingofuse_import, lingofuse_helper
+- CLI: deploy\zsd.exe — info | models | status | gen | raw <api> [json] | help
+- Workbench (v2): deploy\zSDStudio.exe — light modern LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 worker subprocesses, model switch and download
+- MCP gateway: deploy\zsd_mcp.exe — stdio or Streamable HTTP (POST /mcp, GET /health), Bearer token optional, 6 tools: zsd_status, zsd_info, zsd_list_models, zsd_generate, zsd_img2img, zsd_download_model
+- Legacy v1 UI: demos\zSDStudio (output deploy\legacy\zSDStudio.exe via pmmake)
+- Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|gpu|pascal), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
+- Env vars: ZSDCPP_MODELS, ZSDCPP_OUTPUT, ZSDCPP_BACKEND, ZSDCPP_PYTHON, ZSDCPP_SD_RUNTIME, ZSDCPP_LINGOFUSE_BIN, ZSDCPP_CUDA_BIN, ZSDCPP_FPC, ZSDCPP_LAZBUILD, ZSDCPP_CMAKE
+
+## Model packages (9)
+
+sd-turbo (default; sd; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), sd15, sdxl-turbo, sdxl-base, sd3.5-medium, z-image-turbo, flux1-schnell, flux2-klein-4b, qwen-image
+
+- Package descriptors: model_packages\*.json ; deployed copies under <models_root>\_zsd_packages\<id>\zsd_model.json
+- Downloader: scripts\download_models.py --list | --check | --dest <dir> | --source modelscope|hf|huggingface | --models id1,id2 ; manifest scripts\model_files.json
+
+## Verified results (2026-12-27)
+
+- GPU sd-turbo 512x512 steps=1 cfg=1.0 seed=42: 1803 ms warm (wall 1922 ms), ~12.7-14.5 s cold load, PNG 578188 B
+- CPU variant sd-turbo 512x512 steps=1: 13975 ms, PNG 578538 B
+- CPU variant sd-turbo 256x256 steps=1: 15021 ms, PNG 126699 B
+- CPU variant --backend gpu: exit 7
+- CLI auto-start: ~21 s ; --no-start attach ~5.3 s
+- Studio v2 --auto GPU: result=true, 2 parallel tasks on worker 1/2, post-edit export and PrintWindow screenshots (own form only)
+- MCP end-to-end with Z-AgentHub (scripts\test-mcp-agenthub.ps1): GPU 26/26 PASS, CPU 26/26 PASS
+- pmmake build: 3 projects (zSDStudio2, zSDStudioLegacy, zSDMCP), 3/3 build ok
+- Evidence (local, not committed): source-data\
+
+## Key gotchas
+
+- LF_Set_Opt_Wait_Connection_ReadyOk(False) => PrepareDone returns immediately; client must guard LF_CallApp with LF.CheckApi (TZSDClient.CallBytes does this).
+- Disconnect order: LF.ExitMainThread then LF.Shutdown.
+- FPC QWord->Double yields NaN; convert via Int64 (wall_ms bug fix).
+- CLI must not call Halt (skips cleanup, process hangs); set ExitCode and exit naturally.
+- lazbuild incremental build does not re-embed changed .lfm; use --rebuild or -B.
+- Server sd_version() may return literal "unknown"; server falls back to sd.cpp-9496c7b.
+- Per-request output_dir/filename supported (absolute or relative to service --output-dir / binary dir).
+- Console programs keep LingoFuse quiet by default so MCP stdio stdout carries JSON-RPC only.
+
+## Docs
+
+README.md (zh), README_EN.md (en), docs\API.md, docs\ARCHITECTURE.md, docs\BUILD_CPP.md, docs\MODEL_PACKAGES.md, docs\PASCAL_CLIENT.md, docs\PLATFORM_COMPATIBILITY.md, docs\UI_DESIGN.md, docs\PRODUCT.md, docs\DESIGN.md, docs\verification.md, docs\mcp-api.md, LICENSE, LICENSE_OVERVIEW.md, THIRD_PARTY_NOTICES.md, LICENSES\stable-diffusion.cpp-MIT.txt

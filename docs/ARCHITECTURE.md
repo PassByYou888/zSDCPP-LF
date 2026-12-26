@@ -1,0 +1,74 @@
+# zSD Studio 2.0 架构（工具与应用层）
+
+定位：本仓库不只是 C++ 服务源码，而是 **stable-diffusion.cpp 的 Pascal 工具体系**。上层 `zSDStudio.exe`（LCL 桌面工作台）是用户直接使用的应用；下层 C++ 服务、Pascal 客户端库、CLI、MCP 网关与模型下载脚本都是它的组成部分。
+
+## 进程拓扑
+
+```mermaid
+flowchart LR
+  subgraph Main["主进程 zSDStudio.exe（唯一控制面：UI / 调度 / 生命周期 / 日志）"]
+    UI["LCL 窗体<br/>zsd2.studio / zsd2.editor"]
+    CORE["TZSDCore<br/>任务队列 + 工作池调度"]
+    RDL["模型目录<br/>list_models / 就绪校验"]
+    DL["下载器<br/>TShellRunner"]
+    RST["栅格后期核心<br/>zsd2.raster (Z.MemoryRaster)"]
+    UI --> CORE
+    UI --> RDL
+    UI --> DL
+    UI --> RST
+  end
+
+  subgraph Workers["推理子进程池（CPU 或 GPU 变体）"]
+    W0["slot 0<br/>zsd_lf_service.exe<br/>ipc:zsd"]
+    W1["slot 1<br/>zsd_lf_service.exe<br/>ipc:zsd.1"]
+    W2["slot 2<br/>zsd_lf_service.exe<br/>ipc:zsd.2"]
+  end
+
+  MCP["zsd_mcp.exe<br/>MCP 网关（stdio / HTTP）"]
+  PY["python.exe<br/>download_models.py"]
+  MS["ModelScope<br/>PassByYou888/sd-models"]
+  GPU["stable-diffusion.dll + ggml<br/>CPU / CUDA 12.x"]
+
+  CORE -- "LingoFuse IPC<br/>App=ZSD / generate" --> W0
+  CORE -- "LingoFuse IPC" --> W1
+  CORE -- "LingoFuse IPC" --> W2
+  MCP -- "LingoFuse IPC<br/>list_models / generate" --> W0
+  MCP -- "zShell / TShellRunner<br/>download_models.py" --> PY
+  DL -- "zShell / TShellRunner 启停与日志回收" --> PY
+  PY -- "HTTPS" --> MS
+  W0 --> GPU
+  W1 --> GPU
+  W2 --> GPU
+```
+
+## 关键约定
+
+- **主进程唯一控制面**：`TzSDStudioForm` 持有 `TZSDCore`；池重建、任务派发、取消/重试、模型下载启停与退出回收都在主进程完成；退出时 `FCore.StopAll` 终止全部由它拉起的推理与下载子进程，不留孤儿。
+- **角色显式传入**：每个推理槽启动参数为 `--backend <cpu|gpu|auto> --endpoint ipc:zsd[.N] --app ZSD --models <root>`，服务是纯执行单元，不持有调度状态。
+- **进程间通信只走 LingoFuse**：每个工作线程各自建立 `TZSDClient` 连接对应 endpoint 调用 `generate` / `list_models`，不使用私有管道或 HTTP 平行协议。
+- **zShell 管理子进程**：推理服务由 `TZSDServiceManager`（`TShellRunner` + 探活）拉起；模型下载由 `TZSDCore.StartDownload` 通过 `TShellRunner` 以 `python scripts\download_models.py --dest <ModelsRoot> --models <id> --source modelscope` 执行，stdout/stderr 行进队列后由 UI 定时器抽取到「下载日志」，退出码决定是否刷新模型目录。
+- **GPU / CPU 两套变体**：`deploy\gpu\zsd_lf_service.exe`（CUDA）与 `deploy\cpu\zsd_lf_service.exe`（CPU-only）分别产出；`--backend gpu` 只选 GPU 变体，`--backend cpu` 只选 CPU 变体（CPU 变体收到 GPU 请求会以退出码 7 拒绝）。
+- **多任务并行**：并行工作进程数可选 1–4；`ConfigurePool(N, Backend)` 为每个槽分配独立 endpoint 并启动一组工作线程。GPU 2 槽实测两条任务分别由 worker 1 / worker 2 完成（seed 42 / 43）；CPU 1 槽时两条任务顺序复用 worker 1。
+- **模型切换与下载**：`list_models` 返回 9 个模型包；界面按 `<models_root>\_zsd_packages\<id>\zsd_model.json` 中声明的 `model` / `diffusion_model` / `vae` / `clip_l` / `clip_g` / `t5xxl` / `llm` 相对路径逐项检查权重是否在位，显示「已就绪 / 未下载」。切换模型会带出该包默认尺寸、步数、CFG、采样器与调度器。
+- **后期编辑**：`demos/zSDStudio2/zsd2.raster.pas` 基于 Z 系光栅核心 `Z.MemoryRaster`（`TMRaster`）实现非破坏式影调（亮度 / 对比度 / 饱和度 / 柔化盒式模糊 / 暗角 / 黑白）、90° 旋转、水平 / 垂直翻转、预设风格（自然提亮、电影对比、暖调柔和、清冷通透）与 PNG/JPG 导出。编辑结果另存为副本，不覆盖生成原图；用户也可以用任何外部工具编辑 `output\` 目录中的原图。
+- **MCP 网关**：`zsd_mcp.exe` 复用 `TZSDServiceManager` / `TZSDClient` 连接同一套服务，把能力以 6 个 MCP 工具暴露给 Z-AgentHub 或其他标准 MCP 客户端；详见 `docs/mcp-api.md`。
+
+## 文件分工（v2）
+
+- `demos/zSDStudio2/zsd2.studio.lfm/.pas`：主窗体（设计文件 + 代码成对），创作 / 任务队列 / 模型中心 三页 + 顶栏状态 + 底栏。
+- `demos/zSDStudio2/zsd2.editor.lfm/.pas`：后期编辑窗体，滑杆、变换、快捷风格、预览与导出。
+- `demos/zSDStudio2/zsd2.core.pas`：主进程控制面 `TZSDCore`，工作池、任务队列、工作线程、下载子进程。
+- `demos/zSDStudio2/zsd2.raster.pas`：后期算法与 LCL 位图桥接。
+- `demos/zSDStudio2/zsd2.theme.pas`：现代浅色主题 token 与控件样式助手。
+- `demos/zSDStudio2/zSDStudio.lpr/.lpi`：工程入口（含 Windows 视觉样式清单 `zSDStudio.manifest`）。
+- `demos/zSDMCP/zsd_mcp.lpr/.lpi`：独立 MCP 网关控制台工程。
+- `demos/zSDStudio/`：v1 单服务版本，保留作历史对照。
+
+## 自检入口
+
+```powershell
+.\deploy\zSDStudio.exe --auto --backend=gpu --workers=2 --model=sd-turbo --steps=1 --seed=42
+.\deploy\zSDStudio.exe --auto --backend=cpu --workers=1 --model=sd-turbo --steps=1 --seed=7 --outdir .\deploy\output_cpu
+```
+
+`--auto` 流程：等工作池就绪 → 刷新模型列表 → 提交 2 个任务并验证由不同或相同 worker 完成 → 首张结果进入后期编辑（套用「电影对比」并导出 `zSDStudio_edit_film.png`）→ 用 `PrintWindow` 只截取各窗体生成 `zSDStudio_{main,jobs,models,editor}.png` → 写 `zSDStudio_last.json` / `zSDStudio_run.log` → 正常关闭并回收子进程。

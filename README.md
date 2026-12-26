@@ -1,0 +1,118 @@
+# zSDCPP-LF
+
+> Z 系多语言项目（LingoFuse 生态）｜把开源 C++ 推理引擎 stable-diffusion.cpp 接成一套开箱即用的本地图像生成工作台：`zSDStudio` 桌面工具负责出图、排队、模型管理与后期编辑，C++ 服务负责 GPU / CPU 推理，其他语言可通过 LingoFuse、CLI 与 MCP 接入。
+
+- 展示与文档：<https://zpascal.net/>
+- 三套一键下载：[zpascal.net](https://zpascal.net/) · [GitHub Releases](https://github.com/PassByYou888/zSDCPP-LF/releases) · [Gitee Releases](https://gitee.com/passbyyou888/zSDCPP-LF/releases)
+- 社区与共建：[Z 系共同用户邀请函](https://zpascal.net/join.html) · [论坛邀请帖](https://zpascal.net/forum/t/12)
+
+## 它能为你做什么
+
+- 一句话出图：在 `zSDStudio` 填提示词、选模型、点「开始生成」，就能在桌面看到结果，不要求会写代码。
+- GPU / CPU 两套后端：有 NVIDIA 显卡用 GPU 变体，没有显卡用 CPU 变体；CPU 变体不会偷偷降级，误选 GPU 会明确报错退出。
+- 多任务并行：主进程统一调度 1–4 个工作子进程，任务可排队、取消、重试，退出时回收全部子进程。
+- 模型中心：内置 9 个模型包，逐项校验权重是否就绪，支持一键切换当前模型和子进程下载/补全。
+- 自带后期编辑：基于 Z 系光栅核心 `Z.MemoryRaster` 做亮度、对比度、饱和度、柔化、暗角、旋转翻转与风格预设，另存副本不覆盖原图。
+- 可被智能体调用：提供标准 MCP API（stdio / Streamable HTTP），默认接入 Z-AgentHub，也可接其他 MCP 客户端。
+
+## 多语言接入
+
+本仓以 C++ 实现推理服务与 Passthrough 接口，以 Pascal（Lazarus/FPC）实现桌面工具、CLI、MCP 网关与客户端库；同一套能力通过 LingoFuse IPC、`zsd.exe` 命令行与标准 MCP 对外提供，可被其他语言调用。完整语言矩阵与当前覆盖数以 [LingoFuse](https://github.com/PassByYou888/LingoFuse) 最新文档为准；本仓实测边界为 Windows x64（MSVC 2022 + FPC 3.2.2 + Lazarus），Linux 未实测。
+
+## 三套一键下载
+
+- 站内下载与展示页：<https://zpascal.net/>
+- GitHub Releases：<https://github.com/PassByYou888/zSDCPP-LF/releases>
+- Gitee Releases：<https://gitee.com/passbyyou888/zSDCPP-LF/releases>
+
+仓库本身提供源码与脚本；可执行文件由 `scripts\build.ps1` 在本地构建，模型权重不随仓库或安装包分发。
+
+## 快速开始
+
+```powershell
+# 1) 构建 C++ 服务（CPU/GPU 两变体）与 Pascal 工具，产物在 deploy\
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -What all
+
+# 2) 下载默认模型包 sd-turbo 到模型根（默认 ./models，也可用 --dest 指定）
+py scripts\download_models.py --dest .\models --models sd-turbo
+
+# 3) 启动桌面工作台（点击路径：选模型 → 填提示词 → 开始生成 → 后期编辑）
+$env:ZSDCPP_MODELS = (Resolve-Path .\models)
+.\deploy\zSDStudio.exe
+```
+
+无人值守自检与命令行用法：
+
+```powershell
+.\deploy\zSDStudio.exe --auto --backend=gpu --workers=2 --model=sd-turbo --steps=1 --seed=42
+.\deploy\zsd.exe gen --prompt "a red apple on a wooden table, studio photo" --model sd-turbo --width 512 --height 512 --steps 1 --cfg 1.0 --seed 42 --json out.json
+```
+
+`zsd.exe` 会自动拉起 `deploy\gpu` 或 `deploy\cpu` 服务；也可以先 `scripts\start_service.ps1 -Backend cpu -Models .\models` 手动起服务，再加 `--no-start` 连接。
+
+## 模型与配套
+
+- 模型权重托管在 ModelScope：`PassByYou888/sd-models` 系列仓库（`https://www.modelscope.cn/models/PassByYou888/sd-models`），仓库内只放 `model_packages\*.json` 包描述与下载清单 `scripts\model_files.json`。
+- 已提供 9 个模型包：`sd-turbo`（默认冒烟包）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`。
+- 配套文档：`docs/API.md`、`docs/ARCHITECTURE.md`、`docs/BUILD_CPP.md`、`docs/MODEL_PACKAGES.md`、`docs/PASCAL_CLIENT.md`、`docs/PLATFORM_COMPATIBILITY.md`、`docs/UI_DESIGN.md`、`docs/PRODUCT.md`、`docs/DESIGN.md`、`docs/verification.md`、`docs/mcp-api.md`。
+- 英文简介：`README_EN.md`；机器可读摘要：`llms.txt`。
+
+## 许可
+
+本项目原创代码以 MIT 许可发布（见 `LICENSE`）。上游 stable-diffusion.cpp 为 MIT；ggml、CUDA Runtime、libwebp、stb 与 LingoFuse 运行时遵循各自许可，详见 `THIRD_PARTY_NOTICES.md` 与 `LICENSE_OVERVIEW.md`。模型权重按各自上游许可从 ModelScope 获取，本仓库不包含权重。
+
+## 项目依赖关系
+
+- 构建依赖：Windows x64、Visual Studio 2022（MSVC C++17）、CMake 3.20+、Lazarus 4.x 自带 FPC 3.2.2；GPU 变体另需 NVIDIA CUDA 12.x 运行时。
+- 运行依赖：stable-diffusion.cpp 预编译运行时（`stable-diffusion.dll` + `ggml*.dll`，commit `9496c7b` 的新 C API）；LingoFuse 运行时（`LingoFuse64.dll`、`z_ipc_64.dll`、`mimalloc*.dll`）；模型下载脚本需要 Python 3.9+（仅用标准库即可运行）。
+- 路径配置：以上依赖位置通过环境变量 `ZSDCPP_SD_RUNTIME`、`ZSDCPP_LINGOFUSE_BIN`、`ZSDCPP_CUDA_BIN`、`ZSDCPP_FPC`、`ZSDCPP_LAZBUILD`、`ZSDCPP_CMAKE` 传入构建脚本，仓库不硬编码本机绝对路径。
+- 相关项目：上游推理引擎 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)；跨语言通信层 LingoFuse；子进程管控 zShell（`TShellRunner`）；光栅后期核心 Z.MemoryRaster；默认智能体后台 Z-AgentHub。
+
+## 技术体系构成
+
+- C++ 17 服务：`src/zsd_lf_service.cpp`（约 1 554 行），实现 LingoFuse 服务注册、模型包扫描、参数映射与 GPU/CPU 两变体编译开关。
+- Pascal 客户端与工具：`clients/pascal/`（类型、JSON、协议、客户端、服务管理器、LingoFuse 封装、MCP 网关）；`demos/zSDStudio2/`（现代浅色 LCL 工作台，`.lfm` + `.pas` 成对）；`demos/zSDMCP/`（独立 MCP 网关）；`demos/zSDStudio/`（v1 历史界面）。
+- 模型与下载：`model_packages/*.json` 9 个包描述，`scripts/download_models.py` + `scripts/model_files.json` 负责从 ModelScope 下载与校验。
+- 脚本与文档：`scripts/build.ps1`、`start_service.ps1`、`run_demo.ps1`、`test-mcp-agenthub.ps1`，以及 `docs/` 下的产品、设计、架构、验证与接入文档。
+- 三方代码：`LF/`（LingoFuse C API 与 nlohmann/json 单头文件）、`third_party/stable-diffusion.cpp/include`（上游头文件）、`LICENSES/`。
+
+## 代码量统计
+
+- 自研 C++ 服务：1 个文件，约 1 554 行。
+- 自研 Pascal：约 13 500 行（含客户端库、MCP 网关、v2/v1 界面与 `.lfm` 设计文件；其中 MCP 网关约 1 909 行）。
+- Python 下载脚本：1 个文件，约 234 行。
+- PowerShell 构建与测试脚本：4 个文件，约 718 行。
+- 模型包描述：9 个 JSON 文件。
+- 三方与生成物不计入自研：`LF/` 与 `third_party/` 头文件、`.lpi`、`.res`、二进制与文档。
+
+## AI 重生成成本假设估算
+
+- 假设性估算：按自研代码约 1.5 万行、平均每行约 8–12 个输出 token 估算，全量重生成约 12–18 万输出 token。
+- 按通用代码模型 API 每千输出 token 约 0.005–0.02 美元的量级假设，重生成成本约 0.6–3.6 美元，加上多轮调试与文档约 2–8 美元量级。
+- 以上只是假设性估算，不代表实际发生费用，代码不一定全部由 AI 生成；实际费用取决于所用模型、上下文长度与返工次数。
+
+## Demo 列表 / 运行截图
+
+zSDStudio 2.0 创作页：浅色主工作台，服务就绪后显示 GPU 后端与工作进程在线状态，右侧为生成结果预览。
+
+![zSDStudio 创作页](docs/screenshots/zSDStudio_main.png)
+
+zSDStudio 2.0 任务队列页：多工作进程并行完成两条任务，右侧查看所选任务预览、参数、耗时与执行槽。
+
+![zSDStudio 任务队列页](docs/screenshots/zSDStudio_jobs.png)
+
+zSDStudio 2.0 模型中心页：9 个模型包的就绪状态、包详情与下载入口。
+
+![zSDStudio 模型中心页](docs/screenshots/zSDStudio_models.png)
+
+zSDStudio 2.0 后期编辑工作台：基于 Z.MemoryRaster 的影调、变换与风格预设，另存副本不覆盖原图。
+
+![zSDStudio 后期编辑工作台](docs/screenshots/zSDStudio_editor.png)
+
+后期编辑导出的电影对比预设成品示例。
+
+![后期编辑导出成片](docs/screenshots/gpu_edit_film.png)
+
+## 关于作者
+
+老张（QQ: 600585），GitHub：<https://github.com/PassByYou888>
