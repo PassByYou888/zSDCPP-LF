@@ -225,6 +225,16 @@ const
     '其他兼容模型：如果 PassByYou888 ModelScope 收录的模型不够用，可自行前往其他网站下载兼容 stable-diffusion.cpp 的模型，' +
     '按 zsd_model.json 目录格式放入模型目录即可使用。';
 
+function ModelKindLabel(const K: string): string;
+begin
+  if K = 'video' then Result := '视频生成'
+  else if K = 'upscaler' then Result := '超分/放大'
+  else if K = 'lora' then Result := 'LoRA 适配'
+  else if K = 'component' then Result := '共享组件'
+  else if K = 'taesd' then Result := 'TAESD 预览'
+  else Result := '图像生成/编辑';
+end;
+
 function TzSDStudioForm.JsonEsc(const S: string): string;
 var
   I: Integer;
@@ -337,13 +347,13 @@ begin
   gridJobs.RowCount := 2;
   gridJobs.Rows[1].Clear;
 
-  gridModels.ColWidths[0] := 88;
-  gridModels.ColWidths[1] := 140;
-  gridModels.ColWidths[2] := 102;
-  gridModels.ColWidths[3] := 428;
+  gridModels.ColWidths[0] := 76;
+  gridModels.ColWidths[1] := 192;
+  gridModels.ColWidths[2] := 114;
+  gridModels.ColWidths[3] := 376;
   gridModels.Cells[0, 0] := '状态';
   gridModels.Cells[1, 0] := '模型 ID';
-  gridModels.Cells[2, 0] := '家族';
+  gridModels.Cells[2, 0] := '类型';
   gridModels.Cells[3, 0] := '说明';
   gridModels.RowCount := 2;
 
@@ -874,9 +884,9 @@ begin
       Exit;
     end;
   M := FModels.Models[Idx];
-  S := '模型 ID：' + M.Id.Text + '　家族：' + M.Family.Text + #13#10;
+  S := '模型 ID：' + M.Id.Text + '　家族：' + M.Family.Text + '　类型：' + ModelKindLabel(M.Kind.Text) + #13#10;
   S := S + '名称：' + M.Name.Text + '　';
-  if ModelPresent(M) then S := S + '已下载就绪' else S := S + '未下载';
+  if ModelPresent(M) then S := S + '已下载就绪' else S := S + '未下载（选中后点击「下载模型」即可从 ModelScope 拉取）';
   if M.Description_.Text <> '' then S := S + #13#10 + M.Description_.Text;
   S := S + #13#10;
   if (M.DefaultWidth > 0) and (M.DefaultHeight > 0) then
@@ -898,59 +908,11 @@ begin
 end;
 
 function TzSDStudioForm.ModelPresent(const M: TZSDModelInfo): Boolean;
-var
-  PkgDir, JsonFile, Txt, Rel: string;
-  Keys: array[0..7] of string;
-  I, P, Q: Integer;
-  Found, AllOk: Boolean;
 begin
-  Result := False;
-  PkgDir := M.Path_.Text;
-  if (PkgDir = '') or (not DirectoryExists(PkgDir)) then Exit;
-  JsonFile := IncludeTrailingPathDelimiter(PkgDir) + 'zsd_model.json';
-  if not FileExists(JsonFile) then Exit;
-  try
-    Txt := '';
-    with TStringList.Create do
-      try
-        LoadFromFile(JsonFile);
-        Txt := Text;
-      finally
-        Free;
-      end;
-  except
-    Exit;
-  end;
-  Keys[0] := 'model';
-  Keys[1] := 'diffusion_model';
-  Keys[2] := 'vae';
-  Keys[3] := 'clip_l';
-  Keys[4] := 'clip_g';
-  Keys[5] := 't5xxl';
-  Keys[6] := 'llm';
-  Keys[7] := 'controlnet';
-  Found := False;
-  AllOk := True;
-  for I := 0 to High(Keys) do
-    begin
-      P := Pos('"' + Keys[I] + '"', Txt);
-      if P <= 0 then Continue;
-      P := Pos(':', Txt, P + Length(Keys[I]) + 2);
-      if P <= 0 then Continue;
-      Q := Pos('"', Txt, P + 1);
-      if Q <= 0 then Continue;
-      P := Q + 1;
-      Q := Pos('"', Txt, P);
-      if Q <= 0 then Continue;
-      Rel := Copy(Txt, P, Q - P);
-      if (Rel = '') or (Pos('://', Rel) > 0) then Continue;
-      if (Length(Rel) < 4) then Continue;
-      Found := True;
-      Rel := StringReplace(Rel, '/', '\', [rfReplaceAll]);
-      if not FileExists(IncludeTrailingPathDelimiter(FCore.ModelsRoot) + Rel) then
-        AllOk := False;
-    end;
-  Result := Found and AllOk;
+  // The service evaluates the full catalog "files" list (own weights + shared
+  // dependencies) on every list_models call, so this also works for models that
+  // were downloaded after the service started.
+  Result := M.Installed;
 end;
 
 procedure TzSDStudioForm.UpdateModelsGrid;
@@ -962,7 +924,7 @@ begin
   gridModels.Rows[0].Clear;
   gridModels.Cells[0, 0] := '状态';
   gridModels.Cells[1, 0] := '模型 ID';
-  gridModels.Cells[2, 0] := '家族';
+  gridModels.Cells[2, 0] := '类型';
   gridModels.Cells[3, 0] := '说明';
   for I := 0 to Length(FModels.Models) - 1 do
     begin
@@ -971,7 +933,7 @@ begin
       if ModelPresent(M) then gridModels.Cells[0, Row] := '已就绪'
       else gridModels.Cells[0, Row] := '未下载';
       gridModels.Cells[1, Row] := M.Id.Text;
-      gridModels.Cells[2, Row] := M.Family.Text;
+      gridModels.Cells[2, Row] := ModelKindLabel(M.Kind.Text);
       gridModels.Cells[3, Row] := M.Description_.Text;
     end;
   if (FSelectedModel >= 0) and (FSelectedModel < Length(FModels.Models)) then
@@ -997,6 +959,19 @@ begin
   if (FSelectedModel < 0) or (FSelectedModel >= Length(FModels.Models)) then
     begin
       MessageDlg('请先在列表中选择一个模型。', mtInformation, [mbOK], 0);
+      Exit;
+    end;
+  if not ModelPresent(FModels.Models[FSelectedModel]) then
+    begin
+      MessageDlg('该模型尚未下载，不能设为当前模型。'#13#10 +
+        '请先点击右侧「下载模型」完成下载，再设为当前模型。', mtInformation, [mbOK], 0);
+      Exit;
+    end;
+  if FModels.Models[FSelectedModel].Kind.Text <> 'image' then
+    begin
+      MessageDlg('该条目是「' + ModelKindLabel(FModels.Models[FSelectedModel].Kind.Text) +
+        '」，不能作为文生图当前模型。'#13#10 +
+        '可以在模型中心下载它作为共享组件/工具资源，生成请选择「图像生成/编辑」模型。', mtInformation, [mbOK], 0);
       Exit;
     end;
   FCurrentModel := ModelIdOf(FSelectedModel);

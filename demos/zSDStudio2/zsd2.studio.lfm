@@ -926,7 +926,7 @@ object zSDStudioForm: TzSDStudioForm
           Width = 720
           Height = 44
           AutoSize = False
-          Caption = '内置模型包托管在 PassByYou888 ModelScope，运行时按需下载；安装包不包含任何模型权重。下载由独立子进程执行，完成后自动刷新可用状态。'
+          Caption = '内置目录收录 70 个模型家族 / 142 个文件（约 662 GiB，PassByYou888 三批 ModelScope 仓库），运行时按需下载；安装包不包含任何模型权重。下载由独立子进程执行，完成后自动刷新可用状态。'
           Font.Color = clGray
           Font.Height = -15
           Font.Quality = fqCleartypeNatural
