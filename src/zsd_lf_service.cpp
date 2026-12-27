@@ -18,9 +18,13 @@
 //  verbatim to sd_opt_set_* (bool/int/float/string/number arrays). Canonical
 //  fields win over "options" when both name the same sd.cpp key.
 //
-//  Two build variants (CMake ZSDCPP_BACKEND=cpu|gpu) produce the same service:
-//      cpu  - CPU-only runtime folder (no ggml-cuda.dll, no CUDA runtime DLLs)
-//      gpu  - CUDA runtime folder, auto-selects CUDA and falls back to CPU
+//  Three build variants (CMake ZSDCPP_BACKEND=cpu|vulkan|cuda, gpu = cuda alias)
+//  produce the same service with the same LingoFuse API:
+//      cpu    - CPU-only runtime folder (no GPU backend DLLs)
+//      vulkan - Vulkan runtime folder (ggml-vulkan.dll + vulkan-1.dll), auto-selects
+//               Vulkan and falls back to CPU when no Vulkan device is visible
+//      cuda   - CUDA runtime folder (ggml-cuda.dll + CUDA runtime DLLs), auto-selects
+//               CUDA and falls back to CPU when no CUDA device is visible
 //
 //  Wire convention (same as ct2_lf_service): request and response are UTF-8
 //  JSON bytes followed by a single NUL through LF_ReadStringBytes /
@@ -78,7 +82,7 @@ namespace fs = std::filesystem;
 constexpr const char* kServiceName = "ZSD";
 constexpr const char* kServiceDesc = "ZSD-LF stable-diffusion.cpp passthrough service";
 constexpr const char* kDefaultEndpoint = "ipc:zsd";
-constexpr const char* kServiceVersion = "0.1.0";
+constexpr const char* kServiceVersion = "0.2.0";
 constexpr int kProtocolVersion = 1;
 constexpr const char* kSdRevisionId = "9496c7b";
 std::string sd_version_text();  // defined next to the API callbacks
@@ -86,11 +90,17 @@ std::string sd_version_text();  // defined next to the API callbacks
 #ifndef ZSDCPP_BACKEND_NAME
 #define ZSDCPP_BACKEND_NAME "cpu"
 #endif
-#ifdef ZSDCPP_GPU_BUILD
-constexpr bool kGpuBuild = true;
+#ifdef ZSDCPP_BACKEND_CUDA
+constexpr bool kCudaBuild = true;
+constexpr bool kVulkanBuild = false;
+#elif defined(ZSDCPP_BACKEND_VULKAN)
+constexpr bool kCudaBuild = false;
+constexpr bool kVulkanBuild = true;
 #else
-constexpr bool kGpuBuild = false;
+constexpr bool kCudaBuild = false;
+constexpr bool kVulkanBuild = false;
 #endif
+constexpr bool kCpuOnlyBuild = !kCudaBuild && !kVulkanBuild;
 constexpr const char* kBackendVariant = ZSDCPP_BACKEND_NAME;
 
 constexpr const char* kDefaultModel = "sd-turbo";
@@ -115,12 +125,14 @@ std::string g_app_name = kServiceName;
 fs::path g_models_root;
 fs::path g_output_dir;
 std::string g_backend_requested = "auto";
-std::string g_backend = "cpu";             // selected runtime backend: "cpu" | "cuda"
+std::string g_backend = "cpu";             // selected runtime backend: "cpu" | "cuda" | "vulkan"
 std::string g_backend_note;
-std::string g_device_label = "cpu";        // "cpu" | "cuda:<index>"
+std::string g_device_label = "cpu";        // "cpu" | "cuda:<index>" | "vulkan:<index>"
 int g_gpu_index = 0;
 int g_cuda_device_count = 0;
 bool g_cuda_available = false;
+int g_vulkan_device_count = 0;
+bool g_vulkan_available = false;
 int g_threads = 0;                         // 0 -> hardware_concurrency (min 4)
 int64_t g_start_ms = 0;
 std::string g_last_error;
@@ -269,6 +281,8 @@ std::string list_devices_text() {
 void probe_devices() {
     g_cuda_device_count = 0;
     g_cuda_available = false;
+    g_vulkan_device_count = 0;
+    g_vulkan_available = false;
     const std::string text = list_devices_text();
     std::istringstream in(text);
     std::string line;
@@ -276,26 +290,103 @@ void probe_devices() {
         std::string l = lower_ascii(line);
         while (!l.empty() && (l.back() == '\r' || l.back() == ' ' || l.back() == '\t')) l.pop_back();
         if (l.rfind("cuda", 0) == 0) ++g_cuda_device_count;
+        else if (l.rfind("vulkan", 0) == 0) ++g_vulkan_device_count;
     }
-    g_cuda_available = kGpuBuild && g_cuda_device_count > 0;
+    g_cuda_available = kCudaBuild && g_cuda_device_count > 0;
+    g_vulkan_available = kVulkanBuild && g_vulkan_device_count > 0;
+}
+
+std::string selected_device_token() {
+    if (g_backend == "cuda") return "cuda" + std::to_string(g_gpu_index);
+    if (g_backend == "vulkan") return "vulkan" + std::to_string(g_gpu_index);
+    return "cpu";
+}
+
+const char* variant_description() {
+    if (kCudaBuild) return "CUDA build, CPU fallback";
+    if (kVulkanBuild) return "Vulkan build, CPU fallback";
+    return "CPU-only build";
+}
+
+bool select_cuda_backend(const std::string& requested, bool explicit_request, std::string& err) {
+    if (!kCudaBuild) {
+        err = "CUDA backend requested but this is the " + std::string(kBackendVariant) +
+              " build (no ggml-cuda.dll/CUDA runtime in this folder). Use the CUDA setup, --backend auto, or --backend cpu.";
+        return false;
+    }
+    if (g_cuda_device_count <= 0) {
+        err = "CUDA backend requested but no CUDA device is visible in this runtime folder. "
+              "Make sure ggml-cuda.dll and the CUDA runtime DLLs sit next to the exe, or use --backend cpu.";
+        return false;
+    }
+    if (requested.size() > 4 && std::isdigit(static_cast<unsigned char>(requested[4]))) {
+        try { g_gpu_index = std::stoi(requested.substr(4)); } catch (...) {}
+    }
+    if (g_gpu_index < 0 || g_gpu_index >= g_cuda_device_count) {
+        err = "gpu index " + std::to_string(g_gpu_index) + " is out of range (" +
+              std::to_string(g_cuda_device_count) + " CUDA device(s) visible)";
+        return false;
+    }
+    g_backend = "cuda";
+    g_device_label = "cuda:" + std::to_string(g_gpu_index);
+    g_backend_note = explicit_request ? ("forced by --backend " + requested)
+                                      : ("CUDA probe: " + std::to_string(g_cuda_device_count) + " device(s) visible");
+    return true;
+}
+
+bool select_vulkan_backend(const std::string& requested, bool explicit_request, std::string& err) {
+    if (!kVulkanBuild) {
+        err = "Vulkan backend requested but this is the " + std::string(kBackendVariant) +
+              " build (no ggml-vulkan.dll/vulkan-1.dll in this folder). Use the Vulkan setup, --backend auto, or --backend cpu.";
+        return false;
+    }
+    if (g_vulkan_device_count <= 0) {
+        err = "Vulkan backend requested but no Vulkan device is visible in this runtime folder. "
+              "Make sure ggml-vulkan.dll and vulkan-1.dll sit next to the exe and a Vulkan-capable GPU driver is installed, or use --backend cpu.";
+        return false;
+    }
+    if (requested.size() > 6 && std::isdigit(static_cast<unsigned char>(requested[6]))) {
+        try { g_gpu_index = std::stoi(requested.substr(6)); } catch (...) {}
+    }
+    if (g_gpu_index < 0 || g_gpu_index >= g_vulkan_device_count) {
+        err = "gpu index " + std::to_string(g_gpu_index) + " is out of range (" +
+              std::to_string(g_vulkan_device_count) + " Vulkan device(s) visible)";
+        return false;
+    }
+    g_backend = "vulkan";
+    g_device_label = "vulkan:" + std::to_string(g_gpu_index);
+    g_backend_note = explicit_request ? ("forced by --backend " + requested)
+                                      : ("Vulkan probe: " + std::to_string(g_vulkan_device_count) + " device(s) visible");
+    return true;
 }
 
 bool select_backend(const std::string& requested, std::string& err) {
     const std::string req = lower_ascii(requested);
     probe_devices();
     if (req == "auto") {
-        if (g_cuda_available) {
-            g_backend = "cuda";
-            g_device_label = "cuda:" + std::to_string(g_gpu_index);
-            g_backend_note = "CUDA probe: " + std::to_string(g_cuda_device_count) + " device(s) visible";
-        } else {
+        if (kCudaBuild) {
+            if (g_cuda_available) {
+                if (g_gpu_index < 0 || g_gpu_index >= g_cuda_device_count) g_gpu_index = 0;
+                return select_cuda_backend("cuda" + std::to_string(g_gpu_index), false, err);
+            }
             g_backend = "cpu";
             g_device_label = "cpu";
-            if (!kGpuBuild)
-                g_backend_note = "CPU-only build (the gpu variant carries ggml-cuda.dll)";
-            else
-                g_backend_note = "CUDA probe: 0 CUDA devices visible in this runtime folder";
+            g_backend_note = "CUDA probe: 0 CUDA devices visible in this cuda runtime folder; falling back to CPU";
+            return true;
         }
+        if (kVulkanBuild) {
+            if (g_vulkan_available) {
+                if (g_gpu_index < 0 || g_gpu_index >= g_vulkan_device_count) g_gpu_index = 0;
+                return select_vulkan_backend("vulkan" + std::to_string(g_gpu_index), false, err);
+            }
+            g_backend = "cpu";
+            g_device_label = "cpu";
+            g_backend_note = "Vulkan probe: 0 Vulkan devices visible in this vulkan runtime folder; falling back to CPU";
+            return true;
+        }
+        g_backend = "cpu";
+        g_device_label = "cpu";
+        g_backend_note = "CPU-only build (CPU, Vulkan and CUDA are distributed as separate setups)";
         return true;
     }
     if (req == "cpu") {
@@ -304,31 +395,28 @@ bool select_backend(const std::string& requested, std::string& err) {
         g_backend_note = "forced by --backend cpu";
         return true;
     }
-    if (req == "gpu" || req == "cuda" || req.rfind("cuda", 0) == 0) {
-        if (!kGpuBuild) {
-            err = "GPU backend requested but this is the CPU build (zsd_lf_service.exe in the cpu runtime "
-                  "folder has no CUDA backend). Use the gpu-variant exe, --backend auto, or --backend cpu.";
-            return false;
-        }
-        if (g_cuda_device_count <= 0) {
-            err = "GPU backend requested but no CUDA device is visible in this runtime folder. "
-                  "Make sure ggml-cuda.dll and the CUDA runtime DLLs sit next to the exe, or use --backend cpu.";
-            return false;
-        }
-        if (req.size() > 4 && std::isdigit(static_cast<unsigned char>(req[4]))) {
-            try { g_gpu_index = std::stoi(req.substr(4)); } catch (...) {}
-        }
-        if (g_gpu_index < 0 || g_gpu_index >= g_cuda_device_count) {
-            err = "gpu index " + std::to_string(g_gpu_index) + " is out of range (" +
-                  std::to_string(g_cuda_device_count) + " CUDA device(s) visible)";
-            return false;
-        }
-        g_backend = "cuda";
-        g_device_label = "cuda:" + std::to_string(g_gpu_index);
-        g_backend_note = "forced by --backend " + requested;
-        return true;
+    if (req == "gpu") {
+        if (kCudaBuild) return select_cuda_backend("cuda", true, err);
+        if (kVulkanBuild) return select_vulkan_backend("vulkan", true, err);
+        err = "GPU backend requested but this is the CPU-only build (CPU, Vulkan and CUDA are distributed as separate setups). "
+              "Use the Vulkan or CUDA setup, --backend auto, or --backend cpu.";
+        return false;
     }
-    err = "unknown backend: " + requested + " (expected auto, cpu, gpu or cudaN)";
+    if (req == "cuda" || req.rfind("cuda", 0) == 0) {
+        if (req.size() > 4 && !std::isdigit(static_cast<unsigned char>(req[4]))) {
+            err = "unknown backend: " + requested + " (expected auto, cpu, gpu, cudaN or vulkanN)";
+            return false;
+        }
+        return select_cuda_backend(req, true, err);
+    }
+    if (req == "vulkan" || req.rfind("vulkan", 0) == 0) {
+        if (req.size() > 6 && !std::isdigit(static_cast<unsigned char>(req[6]))) {
+            err = "unknown backend: " + requested + " (expected auto, cpu, gpu, cudaN or vulkanN)";
+            return false;
+        }
+        return select_vulkan_backend(req, true, err);
+    }
+    err = "unknown backend: " + requested + " (expected auto, cpu, gpu, cudaN or vulkanN)";
     return false;
 }
 
@@ -662,7 +750,7 @@ sd_ctx_t* ensure_context(const std::shared_ptr<ModelEntry>& e) {
     set_s("taesd_path", e->taesd_path);
     set_sv("model_args", e->model_args);
     set_sv("params_backend", e->params_backend);
-    set_sv("backend", g_backend == "cuda" ? ("cuda" + std::to_string(g_gpu_index)) : std::string("cpu"));
+    set_sv("backend", selected_device_token());
     {
         const sd_status_t st = sd_opt_set_int(opt, "n_threads", g_threads);
         if (st != SD_STATUS_OK) throw fail("set n_threads");
@@ -1166,21 +1254,22 @@ json handle_info() {
     json data;
     data["service"] = "ZSD-LF";
     data["version"] = kServiceVersion;
-    data["sd_cpp"] = std::string("stable-diffusion.cpp ") + kSdRevisionId +
-                     (kGpuBuild ? " (CUDA build, CPU fallback)" : " (CPU-only build)");
+    data["sd_cpp"] = std::string("stable-diffusion.cpp ") + kSdRevisionId + " (" + variant_description() + ")";
     data["sd_version"] = sd_version_text().c_str();
     data["sd_revision"] = kSdRevisionId;
     data["protocol"] = kProtocolVersion;
-    data["backend"] = g_backend;                   // selected compute backend: "cpu" | "cuda"
-    data["backend_variant"] = kBackendVariant;     // build variant: "cpu" | "gpu"
+    data["backend"] = g_backend;                   // selected compute backend: "cpu" | "cuda" | "vulkan"
+    data["backend_variant"] = kBackendVariant;     // build variant: "cpu" | "vulkan" | "cuda"
     data["backend_requested"] = g_backend_requested;
     data["backend_note"] = g_backend_note;
-    data["device"] = g_device_label;               // "cpu" | "cuda:<index>"
-    data["device_index"] = (g_backend == "cuda") ? g_gpu_index : 0;
+    data["device"] = g_device_label;               // "cpu" | "cuda:<index>" | "vulkan:<index>"
+    data["device_index"] = (g_backend == "cuda" || g_backend == "vulkan") ? g_gpu_index : 0;
     data["cuda_device_count"] = g_cuda_device_count;
+    data["vulkan_device_count"] = g_vulkan_device_count;
     json avail = json::array();
     avail.push_back("cpu");
     if (g_cuda_available) avail.push_back("cuda");
+    if (g_vulkan_available) avail.push_back("vulkan");
     data["available_backends"] = avail;
     data["devices"] = list_devices_text();
     data["threads"] = g_threads;
@@ -1301,11 +1390,13 @@ struct options {
 void print_usage() {
     std::cout
         << "usage: zsd_lf_service.exe [options]\n"
-        << "  --backend <auto|cpu|gpu|cudaN>  compute backend (default auto; env ZSDCPP_BACKEND)\n"
-        << "      auto   GPU when this gpu-variant exe sees a CUDA device, otherwise CPU\n"
-        << "      cpu    force CPU backend (works in both variants)\n"
-        << "      gpu    require CUDA; exits 7 when no CUDA device is usable (cpu variant: always 7)\n"
-        << "  --gpu-index <n>            CUDA device index (default 0)\n"
+        << "  --backend <auto|cpu|gpu|cudaN|vulkanN>  compute backend (default auto; env ZSDCPP_BACKEND)\n"
+        << "      auto     GPU when this GPU-variant exe sees its device (CUDA or Vulkan), otherwise CPU\n"
+        << "      cpu      force CPU backend (works in every variant)\n"
+        << "      gpu      require the GPU backend of this variant (cuda setup: CUDA; vulkan setup: Vulkan)\n"
+        << "      cudaN    require CUDA device N (CUDA variant only; other variants exit 7)\n"
+        << "      vulkanN  require Vulkan device N (Vulkan variant only; other variants exit 7)\n"
+        << "  --gpu-index <n>            GPU device index for CUDA/Vulkan (default 0)\n"
         << "  --threads <n>              CPU threads for sd.cpp (default: hardware cores, min 4)\n"
         << "  --endpoint <addr>          LingoFuse endpoint (default ipc:zsd)\n"
         << "  --app <name>               LingoFuse app name (default ZSD)\n"
