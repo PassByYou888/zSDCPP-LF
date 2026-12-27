@@ -15,7 +15,7 @@ uses
   Z.Core, Z.PascalStrings, Z.UPascalStrings,
   ZSDCPP.Types, ZSDCPP.Client, ZSDCPP.Service.Manager,
   ZSDDemo.Kit,
-  zsd2.theme, zsd2.raster, zsd2.core, zsd2.editor;
+  zsd2.theme, zsd2.raster, zsd2.core, zsd2.api, zsd2.editor;
 
 type
   TzSDStudioForm = class(TForm)
@@ -176,6 +176,10 @@ type
     FAutoJobs: array of Integer;
     FAutoNotes: TStringList;
     FClosed: Boolean;
+    FAPI: TZSDJobApiServer;
+    FAPIOnly: Boolean;
+    FAPIShutdownSeen: Boolean;
+    procedure StartApiServer;
     procedure EnsureEditorForm;
     procedure ApplyTheme;
     procedure LoadInitialArt;
@@ -241,7 +245,9 @@ var
   Bk: string;
 begin
   FCore := nil;
+  FAPI := nil;
   FEditForm := nil;
+  FAPIShutdownSeen := False;
   FModelsLoaded := False;
   FModelsError := '';
   FSelectedModel := -1;
@@ -250,7 +256,8 @@ begin
   FClosed := False;
   FAutoNotes := TStringList.Create;
   Application.Scaled := False;
-  FAuto := HasCmd('auto');
+  FAPIOnly := HasCmd('api-only');
+  FAuto := HasCmd('auto') and (not FAPIOnly);
 
   Bk := CmdValue('backend', ZSD_BACKEND_AUTO);
   if Bk = '' then Bk := ZSD_BACKEND_AUTO;
@@ -335,6 +342,7 @@ begin
 
   ShowPage(0);
   lblSvcState.Caption := '● 正在启动工作进程…';
+  StartApiServer;
   StartPool;
   stbMain.SimpleText := '工作空间：' + FCore.BaseDir + ' ｜ 模型目录：' + FCore.ModelsRoot;
 
@@ -472,6 +480,38 @@ begin
     Result := FModels.Models[Idx].Id.Text
   else
     Result := '';
+end;
+
+procedure TzSDStudioForm.StartApiServer;
+var
+  Host, Token, Env: string;
+  P: Integer;
+begin
+  if FCore = nil then Exit;
+  if HasCmd('no-api') then Exit;
+  Env := SysUtils.GetEnvironmentVariable('ZSDCPP_API_DISABLED');
+  if (Env = '1') or (LowerCase(Env) = 'true') then Exit;
+
+  Host := CmdValue('api-host', '');
+  if Host = '' then Host := SysUtils.GetEnvironmentVariable('ZSDCPP_API_HOST');
+  if Host = '' then Host := '127.0.0.1';
+
+  P := CmdInt('api-port', -1);
+  if P < 0 then
+    P := StrToIntDef(SysUtils.GetEnvironmentVariable('ZSDCPP_API_PORT'), 8795);
+  if (P <= 0) or (P > 65535) then P := 8795;
+
+  Token := CmdValue('api-token', '');
+  if Token = '' then Token := SysUtils.GetEnvironmentVariable('ZSDCPP_API_TOKEN');
+
+  FAPI := TZSDJobApiServer.Create(FCore, Host, P, Token,
+    FAPIOnly or HasCmd('api-allow-shutdown'));
+  try
+    FAPI.Start;
+  except
+    on E: Exception do
+      FAPI.LastError := E.ClassName + ': ' + E.Message;
+  end;
 end;
 
 procedure TzSDStudioForm.StartPool;
@@ -1047,9 +1087,17 @@ end;
 procedure TzSDStudioForm.UpdateHeaderState;
 var
   Ready, Conn, Busy: Integer;
-  Txt: string;
+  Txt, ApiTxt: string;
 begin
   if FCore = nil then Exit;
+  ApiTxt := '';
+  if FAPI <> nil then
+    begin
+      if FAPI.Started then
+        ApiTxt := Format(' · API %s:%d', [FAPI.BindHost, FAPI.Port])
+      else if FAPI.LastError <> '' then
+        ApiTxt := ' · API 启动失败：' + Copy(FAPI.LastError, 1, 28);
+    end;
   Ready := FCore.PoolReadyCount;
   Conn := FCore.PoolConnectedCount;
   Busy := FCore.SlotBusyCount;
@@ -1057,12 +1105,12 @@ begin
     begin
       Txt := Format('● 服务就绪 · %s · 工作进程 %d/%d 在线', [UpperCase(FBackend), Conn, FCore.SlotCount]);
       if Busy > 0 then Txt := Txt + Format(' · 推理中 %d', [Busy]);
-      lblSvcState.Caption := Txt;
+      lblSvcState.Caption := Txt + ApiTxt;
       ZSDStyleLabel(lblSvcState, ZClrSuccess, -15, True);
     end
   else if Ready > 0 then
     begin
-      lblSvcState.Caption := Format('● 工作进程 %d/%d 已启动，等待连接…', [Ready, FCore.SlotCount]);
+      lblSvcState.Caption := Format('● 工作进程 %d/%d 已启动，等待连接…', [Ready, FCore.SlotCount]) + ApiTxt;
       ZSDStyleLabel(lblSvcState, ZClrWarning, -15, True);
     end
   else
@@ -1073,9 +1121,11 @@ begin
           Txt := '● 工作进程异常：' + Copy(FCore.Slot(0).ErrorText, 1, 34);
           stbMain.SimpleText := '工作进程异常：' + FCore.Slot(0).ErrorText;
         end;
-      lblSvcState.Caption := Txt;
+      lblSvcState.Caption := Txt + ApiTxt;
       ZSDStyleLabel(lblSvcState, ZClrWarning, -15, True);
     end;
+  if (FAPI <> nil) and (FAPI.LastError <> '') then
+    stbMain.SimpleText := 'API 状态：' + FAPI.LastError;
 end;
 
 procedure TzSDStudioForm.AppendLogLines(Lines: TStrings);
@@ -1105,6 +1155,25 @@ var
   NowRunning: Boolean;
 begin
   if FClosed or (FCore = nil) then Exit;
+  if FAPI <> nil then
+    begin
+      try
+        FAPI.Tick;
+      except
+      end;
+      if FAPI.ShutdownRequested and (not FAPIShutdownSeen) then
+        begin
+          FAPIShutdownSeen := True;
+          FClosed := True;
+          Timer1.Enabled := False;
+          TimerStartup.Enabled := False;
+          TimerAuto.Enabled := False;
+          // close through the normal FormClose path
+          FClosed := False;
+          Close;
+          Exit;
+        end;
+    end;
   FCore.Tick;
   UpdateHeaderState;
   UpdateJobsUI;
@@ -1179,6 +1248,8 @@ var
   Sig, StateTxt: string;
 begin
   if FCore = nil then Exit;
+  FCore.LockJobs;
+  try
   Q := FCore.CountState(jsQueued);
   Rn := FCore.CountState(jsRunning);
   Dn := FCore.CountState(jsDone);
@@ -1234,6 +1305,9 @@ begin
       if (J <> nil) and (J.State = jsRunning) then
         ShowJobDetail(J);
     end;
+  finally
+    FCore.UnlockJobs;
+  end;
 end;
 
 procedure TzSDStudioForm.ShowJobDetail(J: TZSDJob);
@@ -1394,6 +1468,11 @@ begin
   Timer1.Enabled := False;
   TimerStartup.Enabled := False;
   TimerAuto.Enabled := False;
+  if FAPI <> nil then
+    begin
+      FAPI.Stop;
+      FreeAndNil(FAPI);
+    end;
   if FEditForm <> nil then
     begin
       FEditForm.Free;

@@ -27,6 +27,7 @@ LingoFuse 调用约定：
 - `status`：存活与忙碌状态；选项同上。
 - `gen`：文生图 / 图生图；选项 `--prompt`、`--negative`、`--model`、`--width`、`--height`、`--steps`、`--cfg`、`--seed`、`--sampler`、`--scheduler`、`--init-image`、`--mask-image`、`--out-dir`、`--filename`、`--json <file>`、`--no-start`、`--timeout`。
 - `raw <api> [json]`：直接调用任意 API，如 `raw shutdown`；选项 `--json <file>`、`--no-start`。
+- `api-health` / `api-gen` / `api-status` / `api-wait` / `api-cancel` / `api-image` / `api-shutdown`：走 Studio 内置异步 HTTP API（默认 `http://127.0.0.1:8795`，`--api-url` / `--api-token` 可改）。`api-gen` 默认异步返回任务 ID；加 `--wait` 客户端轮询至终态；`--timeout` 单位为秒，`0` 表示无限等待；`--count` 一次多张；`--callback-url` / `--callback-token` 订阅完成回调；`--out-dir` 时保存图片；`--job-timeout` 设置任务执行超时秒数（0 不限）。详见 `docs/ASYNC_HTTP_API.md`。
 - `help` / `--help`：用法。
 
 退出码：0 成功；2 参数错误；3 连接 / 服务未就绪或 API 错误；4 生成失败 / 无结果。
@@ -49,6 +50,7 @@ LingoFuse 调用约定：
 - 主窗体：`zsd2.studio.lfm/.pas`（1380×880，最小 1180×760），左侧导航为「创作 / 任务队列 / 模型中心 / 后期编辑」，右侧内容区随页面切换，顶栏显示服务就绪、后端与在线工作进程数。
 - 后期编辑窗体：`zsd2.editor.lfm/.pas`（1280×820，最小 1120×720），滑杆、变换、风格预设与实时预览。
 - 主进程控制面：`zsd2.core.pas` 的 `TZSDCore`，负责工作进程池、任务队列、工作线程与下载子进程。
+- 内置异步 HTTP API：`zsd2.api.pas` 的 `TZSDJobApiServer`，随 Studio 启动监听 `127.0.0.1:8795`（`--api-host`、`--api-port`、`--api-token`、`--api-only`、`--api-allow-shutdown`、`--no-api` 或 `ZSDCPP_API_*` 环境变量配置）。API 提交的任务进入 `TZSDCore` 队列并显示在任务列表；支持完成回调（notify，图片 base64 直接推送）、等待型、轮询型与多图。接口与 CLI 示例见 `docs/ASYNC_HTTP_API.md`。
 - 主题与栅格：`zsd2.theme.pas` 现代浅色 token 与样式；`zsd2.raster.pas` 基于 `Z.MemoryRaster` 的后期算法与 LCL 位图桥接。
 - 历史 v1：`demos\zSDStudio\zSDStudioForm.lfm/.pas`，保留作对照，pmmake 输出到 `deploy\legacy\zSDStudio.exe`。
 

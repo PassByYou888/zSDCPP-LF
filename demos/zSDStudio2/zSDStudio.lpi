@@ -73,6 +73,10 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zsd2.api.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zsd2.core.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

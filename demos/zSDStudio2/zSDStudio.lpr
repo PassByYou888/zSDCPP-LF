@@ -25,8 +25,17 @@ uses
   zsd2.studio;
 
 var
-  Path, Msg: string;
+  Path, Msg, Arg: string;
+  ApiOnly: Boolean;
+  I: Integer;
 begin
+  ApiOnly := False;
+  for I := 1 to ParamCount do
+    begin
+      Arg := LowerCase(ParamStr(I));
+      if (Arg = '--api-only') or (Arg = '--api-only=1') or (Arg = '--api-only=true') then
+        ApiOnly := True;
+    end;
   Path := ExtractFilePath(ParamStr(0)) + 'zSDStudio_boot_error.txt';
   if FileExists(Path) then
     try
@@ -36,6 +45,8 @@ begin
 
   RequireDerivedFormResource := True;
   Application.Scaled := False;
+  if ApiOnly then
+    Application.ShowMainForm := False;
   Application.Initialize;
   Application.Title := 'zSD Studio 2.1 — Stable Diffusion Pascal 工作台';
   try

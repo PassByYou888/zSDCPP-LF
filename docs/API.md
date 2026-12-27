@@ -1,5 +1,7 @@
 # API 参考（LingoFuse Passthrough）
 
+> 本页是底层 `zsd_lf_service.exe` 的同步 LingoFuse IPC API。若要给 LLM、Agent 或其他程序做“提交任务后立即返回、完成回调通知或等待取图”的异步调用，请看 `ASYNC_HTTP_API.md`（`zSDStudio.exe` 内置 HTTP API 与 `zsd.exe api-*` 命令）。
+
 服务：`zsd_lf_service.exe`（GPU / CPU 两变体）。LingoFuse App 名 `ZSD`，Endpoint `ipc:zsd`（`--app`、`--endpoint` 可改）。传输：`LF_CallApp(hnd, appName, apiName, jsonBytes)` 返回 UTF-8 JSON。
 
 ## 封套

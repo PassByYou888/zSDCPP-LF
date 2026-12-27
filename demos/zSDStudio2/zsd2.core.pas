@@ -24,10 +24,51 @@ uses
 type
   TZSDJobState = (jsQueued, jsRunning, jsDone, jsFailed, jsCancelled);
 
+  TZSDJobImageSnapshot = record
+    Index: Integer;
+    Path_: string;
+    Width: Integer;
+    Height: Integer;
+    Bytes: Int64;
+  end;
+
+  TZSDJobSnapshot = record
+    Found: Boolean;
+    Id: Integer;
+    Source: string;
+    State: TZSDJobState;
+    StateText: string;
+    Model: string;
+    Prompt: string;
+    NegativePrompt: string;
+    Width: Integer;
+    Height: Integer;
+    Steps: Integer;
+    CfgScale: Double;
+    Seed: Int64;
+    BatchCount: Integer;
+    Sampler: string;
+    Scheduler: string;
+    Strength: Double;
+    WorkerIndex: Integer;
+    ElapsedMs: Double;
+    ErrorMessage: string;
+    OutputPath: string;
+    CreatedAt: string;
+    StartedAt: string;
+    FinishedAt: string;
+    Backend: string;
+    BackendVariant: string;
+    Device: string;
+    Images: array of TZSDJobImageSnapshot;
+  end;
+
   TZSDJob = class
   public
     Id: Integer;
     Title: string;
+    Source: string;
+    TimeoutMs: UInt64;
     Opts: TZSDGenOptions;
     State: TZSDJobState;
     WorkerIndex: Integer;
@@ -37,15 +78,20 @@ type
     ElapsedMs: Double;
     ErrorMessage: string;
     OutputPath: string;
+    CreatedAt: string;
+    StartedAt: string;
+    FinishedAt: string;
     function StateText: string;
     function ImageCount: Integer;
   end;
 
   TZSDWorkerThread = class;
+  TZSDCore = class;
 
   TZSDWorker = class
   public
     Index: Integer;
+    Owner: TZSDCore;
     Endpoint: string;
     AppName: string;
     BaseDir: string;
@@ -84,6 +130,7 @@ type
     FSlots: array of TZSDWorker;
     FSlotCount: Integer;
     FJobs: TList;
+    FJobsLock: TCriticalSection;
     FNextId: Integer;
     FPoolSize: Integer;
     FStarter: TZSDStarterThread;
@@ -113,15 +160,21 @@ type
     function PoolReadyCount: Integer;
     function PoolConnectedCount: Integer;
     function SlotBusyCount: Integer;
-    function Submit(const AOpts: TZSDGenOptions; const ATitle: string): TZSDJob;
+    procedure LockJobs;
+    procedure UnlockJobs;
+    function Submit(const AOpts: TZSDGenOptions; const ATitle: string;
+      const ASource: string = 'ui'; ATimeoutMs: UInt64 = 0): TZSDJob;
     procedure Tick;
     procedure CancelJob(J: TZSDJob);
+    procedure CancelJobById(AJobId: Integer; out AFound, ACancelled: Boolean);
     procedure RetryJob(J: TZSDJob);
     procedure RemoveJob(J: TZSDJob);
     procedure ClearFinished;
     function JobCount: Integer;
     function Job(I: Integer): TZSDJob;
+    function JobById(AJobId: Integer): TZSDJob;
     function CountState(S: TZSDJobState): Integer;
+    function SnapshotJob(AJobId: Integer; out Snap: TZSDJobSnapshot): Boolean;
     function RefreshModels(out List: TZSDModelList; out ErrMsg: string): Boolean;
     procedure StartDownload(const ModelId: string);
     function DownloadRunningNow: Boolean;
@@ -191,15 +244,16 @@ begin
   Result := Trim(StringReplace(S, #13, '', [rfReplaceAll]));
 end;
 
-function ExtractCliImagePath(const Text: string): string;
+function ExtractCliImagePathAt(const Text: string; AIndex: Integer): string;
 var
   p, q: Integer;
-  S: string;
+  Key, S: string;
 begin
   Result := '';
-  p := Pos('image[0]=', Text);
+  Key := 'image[' + IntToStr(AIndex) + ']=';
+  p := Pos(Key, Text);
   if p <= 0 then Exit;
-  S := Copy(Text, p + Length('image[0]='), MaxInt);
+  S := Copy(Text, p + Length(Key), MaxInt);
   q := Pos(' (', S);
   if q > 0 then S := Copy(S, 1, q - 1);
   q := Pos(#13, S);
@@ -209,6 +263,52 @@ begin
   Result := Trim(S);
 end;
 
+function ExtractCliImageMeta(const Text: string; AIndex: Integer;
+  out AWidth, AHeight: Integer; out ABytes: Int64): Boolean;
+var
+  p, q, e: Integer;
+  Key, S, Dims, BytesTxt: string;
+begin
+  Result := False;
+  AWidth := 0; AHeight := 0; ABytes := 0;
+  Key := 'image[' + IntToStr(AIndex) + ']=';
+  p := Pos(Key, Text);
+  if p <= 0 then Exit;
+  S := Copy(Text, p, MaxInt);
+  q := Pos('(', S);
+  if q <= 0 then Exit;
+  e := Pos(')', S);
+  if e <= q then Exit;
+  S := Copy(S, q + 1, e - q - 1);
+  q := Pos(',', S);
+  Dims := Trim(S);
+  if q > 0 then
+    begin
+      Dims := Trim(Copy(S, 1, q - 1));
+      BytesTxt := Trim(Copy(S, q + 1, MaxInt));
+      q := Pos(' ', BytesTxt);
+      if q > 0 then BytesTxt := Copy(BytesTxt, 1, q - 1);
+      ABytes := StrToInt64Def(BytesTxt, 0);
+    end;
+  q := Pos('x', LowerCase(Dims));
+  if q > 0 then
+    begin
+      AWidth := StrToIntDef(Trim(Copy(Dims, 1, q - 1)), 0);
+      AHeight := StrToIntDef(Trim(Copy(Dims, q + 1, MaxInt)), 0);
+    end;
+  Result := True;
+end;
+
+function JobTimeoutMs(J: TZSDJob): UInt64;
+begin
+  // 0 means caller asked for no timeout. LingoFuse takes a millisecond
+  // value, so use ~24.8 days as a practical "unlimited" sentinel.
+  if (J <> nil) and (J.TimeoutMs > 0) then
+    Result := J.TimeoutMs
+  else
+    Result := 2147483647;
+end;
+
 { Runs one generation job in a dedicated zsd.exe child process.  Used by
   extra worker slots because the Pascal LingoFuse client owns one mesh per
   process; the child gets its own mesh + endpoint + service process. }
@@ -216,13 +316,21 @@ procedure RunCliJob(W: TZSDWorker; J: TZSDJob);
 var
   P: TProcess;
   ExePath, OutText, ImgPath, Tmp: string;
-  I, ExitCode: Integer;
+  I, K, ExitCode, ImgW, ImgH: Integer;
+  ImgBytes: Int64;
   Buf: array[0..8191] of AnsiChar;
   N: LongInt;
   Chunk: string;
   Be, Variant, Dev: string;
+  Imgs: array of string;
 begin
-  J.StartTick := GetTickCount64;
+  W.Owner.LockJobs;
+  try
+    J.StartTick := GetTickCount64;
+    J.StartedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+  finally
+    W.Owner.UnlockJobs;
+  end;
   try
     ExePath := IncludeTrailingPathDelimiter(W.BaseDir) + 'zsd.exe';
     P := TProcess.Create(nil);
@@ -275,7 +383,7 @@ begin
       P.Parameters.Add('--app'); P.Parameters.Add(W.AppName);
       P.Parameters.Add('--service-log');
       P.Parameters.Add(IncludeTrailingPathDelimiter(W.BaseDir) + 'zSDStudio_worker' + IntToStr(W.Index) + '.log');
-      P.Parameters.Add('--timeout'); P.Parameters.Add('900000');
+      P.Parameters.Add('--timeout'); P.Parameters.Add(IntToStr(JobTimeoutMs(J)));
       P.Execute;
       OutText := '';
       while P.Running do
@@ -306,40 +414,71 @@ begin
     finally
       P.Free;
     end;
-    J.EndTick := GetTickCount64;
-    J.ElapsedMs := J.EndTick - J.StartTick;
-    J.GenResult := Default(TZSDGenResult);
-    ImgPath := ExtractCliImagePath(OutText);
-    Be := ExtractCliField(OutText, 'backend=');
-    Variant := ExtractCliField(OutText, 'variant=');
-    Dev := ExtractCliField(OutText, 'device=');
-    if Be <> '' then J.GenResult.Backend := TPascalString(Be);
-    if Variant <> '' then J.GenResult.BackendVariant := TPascalString(Variant);
-    if Dev <> '' then J.GenResult.Device := TPascalString(Dev);
-    if (ExitCode = 0) and (ImgPath <> '') and FileExists(ImgPath) then
-      begin
-        J.OutputPath := ImgPath;
-        J.GenResult.Ok := True;
-        J.GenResult.WallMs := J.ElapsedMs;
-        SetLength(J.GenResult.Images, 1);
-        J.GenResult.Images[0].Path_ := TPascalString(ImgPath);
-        J.State := jsDone;
-      end
-    else
-      begin
-        Tmp := Trim(OutText);
-        if Tmp = '' then Tmp := 'CLI exit code ' + IntToStr(ExitCode);
-        if Length(Tmp) > 600 then Tmp := Copy(Tmp, Length(Tmp) - 599, 600);
-        J.ErrorMessage := Tmp;
-        J.State := jsFailed;
-      end;
+    W.Owner.LockJobs;
+    try
+      J.EndTick := GetTickCount64;
+      J.ElapsedMs := J.EndTick - J.StartTick;
+      J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+      J.GenResult := Default(TZSDGenResult);
+      Be := ExtractCliField(OutText, 'backend=');
+      Variant := ExtractCliField(OutText, 'variant=');
+      Dev := ExtractCliField(OutText, 'device=');
+      if Be <> '' then J.GenResult.Backend := TPascalString(Be);
+      if Variant <> '' then J.GenResult.BackendVariant := TPascalString(Variant);
+      if Dev <> '' then J.GenResult.Device := TPascalString(Dev);
+      SetLength(Imgs, 0);
+      for K := 0 to 7 do
+        begin
+          ImgPath := ExtractCliImagePathAt(OutText, K);
+          if ImgPath <> '' then
+            begin
+              SetLength(Imgs, Length(Imgs) + 1);
+              Imgs[High(Imgs)] := ImgPath;
+            end;
+        end;
+      if (ExitCode = 0) and (Length(Imgs) > 0) and FileExists(Imgs[0]) then
+        begin
+          J.OutputPath := Imgs[0];
+          J.GenResult.Ok := True;
+          J.GenResult.WallMs := J.ElapsedMs;
+          J.GenResult.ElapsedMs := J.ElapsedMs;
+          SetLength(J.GenResult.Images, Length(Imgs));
+          for K := 0 to High(Imgs) do
+            begin
+              ExtractCliImageMeta(OutText, K, ImgW, ImgH, ImgBytes);
+              J.GenResult.Images[K].Index := K;
+              J.GenResult.Images[K].Path_ := TPascalString(Imgs[K]);
+              J.GenResult.Images[K].Width := ImgW;
+              J.GenResult.Images[K].Height := ImgH;
+              J.GenResult.Images[K].Bytes := ImgBytes;
+              J.GenResult.Images[K].Channels := 3;
+            end;
+          J.State := jsDone;
+        end
+      else
+        begin
+          Tmp := Trim(OutText);
+          if Tmp = '' then Tmp := 'CLI exit code ' + IntToStr(ExitCode);
+          if Length(Tmp) > 600 then Tmp := Copy(Tmp, Length(Tmp) - 599, 600);
+          J.ErrorMessage := Tmp;
+          J.State := jsFailed;
+        end;
+    finally
+      W.Owner.UnlockJobs;
+    end;
   except
     on E: Exception do
       begin
-        J.ErrorMessage := E.ClassName + ': ' + E.Message;
-        J.State := jsFailed;
-        J.EndTick := GetTickCount64;
-        J.ElapsedMs := J.EndTick - J.StartTick;
+        W.Owner.LockJobs;
+        try
+          J.ErrorMessage := E.ClassName + ': ' + E.Message;
+          J.State := jsFailed;
+          J.EndTick := GetTickCount64;
+          J.ElapsedMs := J.EndTick - J.StartTick;
+          J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+        finally
+          W.Owner.UnlockJobs;
+        end;
       end;
   end;
 end;
@@ -387,32 +526,50 @@ begin
         if FWorker.Busy and (FWorker.CurrentJob <> nil) then
           begin
             J := FWorker.CurrentJob;
-            J.StartTick := GetTickCount64;
+            FWorker.Owner.LockJobs;
             try
-              R := FWorker.Client.Generate(J.Opts, 900000);
-              J.GenResult := R;
-              J.EndTick := GetTickCount64;
-              J.ElapsedMs := R.WallMs;
-              if J.ElapsedMs <= 0 then
-                J.ElapsedMs := J.EndTick - J.StartTick;
-              if R.Ok then
-                begin
-                  if Length(R.Images) > 0 then
-                    J.OutputPath := R.Images[0].Path_.Text;
-                  J.State := jsDone;
-                end
-              else
-                begin
-                  J.ErrorMessage := R.ErrorCode.Text + ': ' + R.ErrorMessage.Text;
-                  J.State := jsFailed;
-                end;
+              J.StartTick := GetTickCount64;
+              J.StartedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+            finally
+              FWorker.Owner.UnlockJobs;
+            end;
+            try
+              R := FWorker.Client.Generate(J.Opts, JobTimeoutMs(J));
+              FWorker.Owner.LockJobs;
+              try
+                J.GenResult := R;
+                J.EndTick := GetTickCount64;
+                J.ElapsedMs := R.WallMs;
+                if J.ElapsedMs <= 0 then
+                  J.ElapsedMs := J.EndTick - J.StartTick;
+                J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+                if R.Ok then
+                  begin
+                    if Length(R.Images) > 0 then
+                      J.OutputPath := R.Images[0].Path_.Text;
+                    J.State := jsDone;
+                  end
+                else
+                  begin
+                    J.ErrorMessage := R.ErrorCode.Text + ': ' + R.ErrorMessage.Text;
+                    J.State := jsFailed;
+                  end;
+              finally
+                FWorker.Owner.UnlockJobs;
+              end;
             except
               on E: Exception do
                 begin
-                  J.ErrorMessage := E.ClassName + ': ' + E.Message;
-                  J.State := jsFailed;
-                  J.EndTick := GetTickCount64;
-                  J.ElapsedMs := J.EndTick - J.StartTick;
+                  FWorker.Owner.LockJobs;
+                  try
+                    J.ErrorMessage := E.ClassName + ': ' + E.Message;
+                    J.State := jsFailed;
+                    J.EndTick := GetTickCount64;
+                    J.ElapsedMs := J.EndTick - J.StartTick;
+                    J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+                  finally
+                    FWorker.Owner.UnlockJobs;
+                  end;
                 end;
             end;
             FWorker.CurrentJob := nil;
@@ -490,6 +647,7 @@ begin
   inherited Create;
   BaseDir := ExcludeTrailingPathDelimiter(ABaseDir);
   FJobs := TList.Create;
+  FJobsLock := TCriticalSection.Create;
   FDLocker := TCriticalSection.Create;
   FDLines := TStringList.Create;
   FNextId := 1;
@@ -532,6 +690,7 @@ begin
   for I := 0 to FJobs.Count - 1 do
     TZSDJob(FJobs[I]).Free;
   FJobs.Free;
+  FJobsLock.Free;
   FDLines.Free;
   FDLocker.Free;
   inherited Destroy;
@@ -594,6 +753,7 @@ begin
     begin
       FSlots[I] := TZSDWorker.Create;
       FSlots[I].Index := I;
+      FSlots[I].Owner := Self;
       FSlots[I].BaseDir := BaseDir;
       FSlots[I].Backend := ABackend;
       if I = 0 then
@@ -667,20 +827,39 @@ begin
       FSlots[I].ThreadRef := TZSDWorkerThread.CreateWorker(FSlots[I]);
 end;
 
-function TZSDCore.Submit(const AOpts: TZSDGenOptions; const ATitle: string): TZSDJob;
+procedure TZSDCore.LockJobs;
+begin
+  FJobsLock.Acquire;
+end;
+
+procedure TZSDCore.UnlockJobs;
+begin
+  FJobsLock.Release;
+end;
+
+function TZSDCore.Submit(const AOpts: TZSDGenOptions; const ATitle: string;
+  const ASource: string; ATimeoutMs: UInt64): TZSDJob;
 var
   S: string;
 begin
-  Result := TZSDJob.Create;
-  Result.Id := FNextId;
-  Inc(FNextId);
-  Result.Opts := AOpts;
-  S := ATitle;
-  if Length(S) > 60 then S := Copy(S, 1, 57) + '...';
-  Result.Title := S;
-  Result.State := jsQueued;
-  Result.WorkerIndex := -1;
-  FJobs.Add(Result);
+  FJobsLock.Acquire;
+  try
+    Result := TZSDJob.Create;
+    Result.Id := FNextId;
+    Inc(FNextId);
+    Result.Opts := AOpts;
+    S := ATitle;
+    if Length(S) > 60 then S := Copy(S, 1, 57) + '...';
+    Result.Title := S;
+    Result.Source := ASource;
+    Result.TimeoutMs := ATimeoutMs;
+    Result.CreatedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+    Result.State := jsQueued;
+    Result.WorkerIndex := -1;
+    FJobs.Add(Result);
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 procedure TZSDCore.Tick;
@@ -689,46 +868,96 @@ var
   J: TZSDJob;
   Assigned: Boolean;
 begin
-  EnsureWorkerThreads;
-  for I := 0 to FSlotCount - 1 do
-    begin
-      if (not FSlots[I].Connected) or FSlots[I].Busy or (FSlots[I].CurrentJob <> nil) then
-        Continue;
-      Assigned := False;
-      for K := 0 to FJobs.Count - 1 do
-        begin
-          J := TZSDJob(FJobs[K]);
-          if J.State = jsQueued then
-            begin
-              J.WorkerIndex := I;
-              J.State := jsRunning;
-              FSlots[I].CurrentJob := J;
-              FSlots[I].Busy := True;
-              Assigned := True;
-              Break;
-            end;
-        end;
-      if Assigned then Continue;
-    end;
+  FJobsLock.Acquire;
+  try
+    EnsureWorkerThreads;
+    for I := 0 to FSlotCount - 1 do
+      begin
+        if (not FSlots[I].Connected) or FSlots[I].Busy or (FSlots[I].CurrentJob <> nil) then
+          Continue;
+        Assigned := False;
+        for K := 0 to FJobs.Count - 1 do
+          begin
+            J := TZSDJob(FJobs[K]);
+            if J.State = jsQueued then
+              begin
+                J.WorkerIndex := I;
+                J.State := jsRunning;
+                FSlots[I].CurrentJob := J;
+                FSlots[I].Busy := True;
+                Assigned := True;
+                Break;
+              end;
+          end;
+        if Assigned then Continue;
+      end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 procedure TZSDCore.CancelJob(J: TZSDJob);
 begin
-  if (J <> nil) and (J.State = jsQueued) then
-    J.State := jsCancelled;
+  if J = nil then Exit;
+  FJobsLock.Acquire;
+  try
+    if J.State = jsQueued then
+      begin
+        J.State := jsCancelled;
+        J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+      end;
+  finally
+    FJobsLock.Release;
+  end;
+end;
+
+procedure TZSDCore.CancelJobById(AJobId: Integer; out AFound, ACancelled: Boolean);
+var
+  I: Integer;
+  J: TZSDJob;
+begin
+  AFound := False;
+  ACancelled := False;
+  FJobsLock.Acquire;
+  try
+    for I := 0 to FJobs.Count - 1 do
+      begin
+        J := TZSDJob(FJobs[I]);
+        if J.Id = AJobId then
+          begin
+            AFound := True;
+            if J.State = jsQueued then
+              begin
+                J.State := jsCancelled;
+                J.FinishedAt := FormatDateTime('yyyy-mm-dd hh:nn:ss', Now);
+                ACancelled := True;
+              end;
+            Exit;
+          end;
+      end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 procedure TZSDCore.RetryJob(J: TZSDJob);
 begin
   if J = nil then Exit;
-  if (J.State = jsFailed) or (J.State = jsCancelled) then
-    begin
-      J.ErrorMessage := '';
-      J.OutputPath := '';
-      J.ElapsedMs := 0;
-      J.WorkerIndex := -1;
-      J.State := jsQueued;
-    end;
+  FJobsLock.Acquire;
+  try
+    if (J.State = jsFailed) or (J.State = jsCancelled) then
+      begin
+        J.ErrorMessage := '';
+        J.OutputPath := '';
+        J.ElapsedMs := 0;
+        J.WorkerIndex := -1;
+        J.FinishedAt := '';
+        J.StartedAt := '';
+        J.State := jsQueued;
+      end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 procedure TZSDCore.RemoveJob(J: TZSDJob);
@@ -736,40 +965,78 @@ var
   I: Integer;
 begin
   if J = nil then Exit;
-  if J.State = jsRunning then Exit;
-  for I := 0 to FJobs.Count - 1 do
-    if TZSDJob(FJobs[I]) = J then
-      begin
-        FJobs.Delete(I);
-        J.Free;
-        Exit;
-      end;
+  FJobsLock.Acquire;
+  try
+    if J.State = jsRunning then Exit;
+    for I := 0 to FJobs.Count - 1 do
+      if TZSDJob(FJobs[I]) = J then
+        begin
+          FJobs.Delete(I);
+          J.Free;
+          Exit;
+        end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 procedure TZSDCore.ClearFinished;
 var
   I: Integer;
 begin
-  I := FJobs.Count - 1;
-  while I >= 0 do
-    begin
-      if TZSDJob(FJobs[I]).State in [jsDone, jsFailed, jsCancelled] then
-        begin
-          TZSDJob(FJobs[I]).Free;
-          FJobs.Delete(I);
-        end;
-      Dec(I);
-    end;
+  FJobsLock.Acquire;
+  try
+    I := FJobs.Count - 1;
+    while I >= 0 do
+      begin
+        if TZSDJob(FJobs[I]).State in [jsDone, jsFailed, jsCancelled] then
+          begin
+            TZSDJob(FJobs[I]).Free;
+            FJobs.Delete(I);
+          end;
+        Dec(I);
+      end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 function TZSDCore.JobCount: Integer;
 begin
-  Result := FJobs.Count;
+  FJobsLock.Acquire;
+  try
+    Result := FJobs.Count;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 function TZSDCore.Job(I: Integer): TZSDJob;
 begin
-  if (I >= 0) and (I < FJobs.Count) then Result := TZSDJob(FJobs[I]) else Result := nil;
+  FJobsLock.Acquire;
+  try
+    if (I >= 0) and (I < FJobs.Count) then Result := TZSDJob(FJobs[I]) else Result := nil;
+  finally
+    FJobsLock.Release;
+  end;
+end;
+
+function TZSDCore.JobById(AJobId: Integer): TZSDJob;
+var
+  I: Integer;
+begin
+  Result := nil;
+  FJobsLock.Acquire;
+  try
+    for I := 0 to FJobs.Count - 1 do
+      if TZSDJob(FJobs[I]).Id = AJobId then
+        begin
+          Result := TZSDJob(FJobs[I]);
+          Exit;
+        end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 function TZSDCore.CountState(S: TZSDJobState): Integer;
@@ -777,8 +1044,88 @@ var
   I: Integer;
 begin
   Result := 0;
-  for I := 0 to FJobs.Count - 1 do
-    if TZSDJob(FJobs[I]).State = S then Inc(Result);
+  FJobsLock.Acquire;
+  try
+    for I := 0 to FJobs.Count - 1 do
+      if TZSDJob(FJobs[I]).State = S then Inc(Result);
+  finally
+    FJobsLock.Release;
+  end;
+end;
+
+function TZSDCore.SnapshotJob(AJobId: Integer; out Snap: TZSDJobSnapshot): Boolean;
+var
+  I, K: Integer;
+  J: TZSDJob;
+begin
+  Result := False;
+  Snap := Default(TZSDJobSnapshot);
+  FJobsLock.Acquire;
+  try
+    for I := 0 to FJobs.Count - 1 do
+      begin
+        J := TZSDJob(FJobs[I]);
+        if J.Id <> AJobId then Continue;
+        Snap.Found := True;
+        Snap.Id := J.Id;
+        Snap.Source := J.Source;
+        Snap.State := J.State;
+        Snap.StateText := J.StateText;
+        Snap.Model := string(J.Opts.Model);
+        if string(J.GenResult.Model) <> '' then Snap.Model := string(J.GenResult.Model);
+        Snap.Prompt := string(J.Opts.Prompt);
+        Snap.NegativePrompt := string(J.Opts.NegativePrompt);
+        Snap.Width := J.Opts.Width;
+        if J.GenResult.Width > 0 then Snap.Width := J.GenResult.Width;
+        Snap.Height := J.Opts.Height;
+        if J.GenResult.Height > 0 then Snap.Height := J.GenResult.Height;
+        Snap.Steps := J.Opts.Steps;
+        if J.GenResult.Steps > 0 then Snap.Steps := J.GenResult.Steps;
+        Snap.CfgScale := J.Opts.CfgScale;
+        if J.GenResult.CfgScale > 0 then Snap.CfgScale := J.GenResult.CfgScale;
+        Snap.Seed := J.Opts.Seed;
+        if J.GenResult.Seed <> 0 then Snap.Seed := J.GenResult.Seed;
+        Snap.BatchCount := J.Opts.BatchCount;
+        if J.GenResult.BatchCount > 0 then Snap.BatchCount := J.GenResult.BatchCount;
+        if Snap.BatchCount <= 0 then Snap.BatchCount := 1;
+        Snap.Sampler := string(J.Opts.Sampler);
+        Snap.Scheduler := string(J.Opts.Scheduler);
+        Snap.Strength := J.Opts.Strength;
+        Snap.WorkerIndex := J.WorkerIndex;
+        Snap.ElapsedMs := J.ElapsedMs;
+        Snap.ErrorMessage := J.ErrorMessage;
+        Snap.OutputPath := J.OutputPath;
+        Snap.CreatedAt := J.CreatedAt;
+        Snap.StartedAt := J.StartedAt;
+        Snap.FinishedAt := J.FinishedAt;
+        Snap.Backend := string(J.GenResult.Backend);
+        Snap.BackendVariant := string(J.GenResult.BackendVariant);
+        Snap.Device := string(J.GenResult.Device);
+        Snap.Images := nil;
+        if Length(J.GenResult.Images) > 0 then
+          begin
+            SetLength(Snap.Images, Length(J.GenResult.Images));
+            for K := 0 to High(J.GenResult.Images) do
+              begin
+                Snap.Images[K].Index := K;
+                Snap.Images[K].Path_ := string(J.GenResult.Images[K].Path_);
+                Snap.Images[K].Width := J.GenResult.Images[K].Width;
+                Snap.Images[K].Height := J.GenResult.Images[K].Height;
+                Snap.Images[K].Bytes := J.GenResult.Images[K].Bytes;
+              end;
+          end
+        else if J.OutputPath <> '' then
+          begin
+            SetLength(Snap.Images, 1);
+            Snap.Images[0].Index := 0;
+            Snap.Images[0].Path_ := J.OutputPath;
+          end;
+        Result := True;
+        Exit;
+      end;
+  finally
+    FJobsLock.Release;
+  end;
 end;
 
 function TZSDCore.RefreshModels(out List: TZSDModelList; out ErrMsg: string): Boolean;

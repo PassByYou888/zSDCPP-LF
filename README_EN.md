@@ -43,11 +43,13 @@ Unattended self-test and CLI:
 .\deploy\zsd.exe gen --prompt "a red apple on a wooden table, studio photo" --model sd-turbo --width 512 --height 512 --steps 1 --cfg 1.0 --seed 42 --json out.json
 ```
 
+Async HTTP API for LLMs / agents / external programs: `zSDStudio.exe` serves an async job API at `http://127.0.0.1:8795` by default. Submit returns immediately with a job id; completion can be delivered by callback (`callback_url`, JSON with image `base64` / `data_url`), by blocking wait (`wait: true` or `GET /v1/jobs/{id}/wait`), or by polling; one job can generate multiple images. `zsd.exe api-gen --wait --out-dir <dir>` is the CLI demo client. See `docs/ASYNC_HTTP_API.md` for endpoints, callback payload, and examples.
+
 ## Models and docs
 
 - Weights are hosted on ModelScope (`PassByYou888/sd-models` series); the repository ships package descriptors (`model_packages\*.json`) and the download manifest (`scripts\model_files.json`) only.
 - 9 packages: `sd-turbo` (default smoke model), `sd15`, `sdxl-turbo`, `sdxl-base`, `sd3.5-medium`, `z-image-turbo`, `flux1-schnell`, `flux2-klein-4b`, `qwen-image`.
-- Documentation: `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_CPP.md`, `docs/MODEL_PACKAGES.md`, `docs/PASCAL_CLIENT.md`, `docs/PLATFORM_COMPATIBILITY.md`, `docs/INSTALL_WINDOWS.md`, `docs/UI_DESIGN.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/verification.md`, `docs/mcp-api.md`; Chinese README: `README.md`; machine summary: `llms.txt`.
+- Documentation: `docs/API.md`, `docs/ASYNC_HTTP_API.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_CPP.md`, `docs/MODEL_PACKAGES.md`, `docs/PASCAL_CLIENT.md`, `docs/PLATFORM_COMPATIBILITY.md`, `docs/INSTALL_WINDOWS.md`, `docs/UI_DESIGN.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/verification.md`, `docs/mcp-api.md`; Chinese README: `README.md`; machine summary: `llms.txt`.
 
 ## License
 

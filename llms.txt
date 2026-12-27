@@ -23,11 +23,23 @@
 - generate params: model, prompt, negative_prompt, width, height, steps, cfg_scale, seed, sampler, scheduler, clip_skip, batch_count, strength, flow_shift, vae_tiling, init_image, mask_image, output_dir, filename, options{}
 - generate data: elapsed_ms, model, family, mode, width, height, steps, cfg_scale, seed, sampler, scheduler, backend, backend_variant, device, sd_version, sd_revision, images[{path,filename,index,width,height,channels,bytes}]
 
+## Async HTTP API (zSDStudio, 2026-12-27)
+
+- Hosted by deploy\zSDStudio.exe; default http://127.0.0.1:8795 ; flags --api-host/--api-port/--api-token/--api-only/--api-allow-shutdown/--no-api or env ZSDCPP_API_HOST/PORT/TOKEN/DISABLED
+- GET /health ; POST /v1/jobs (alias /v1/images/generations) -> 202 {ok,accepted,id:"zsd-N",job_id,status,status_url,poll_interval_ms,callback_registered} ; tasks enter Studio queue
+- Request fields: prompt, n|count|batch_count (1..8), model, negative_prompt, width, height, steps, cfg_scale|cfg, seed, sampler, scheduler, clip_skip, strength, flow_shift, vae_tiling, init_image, mask_image, output_dir, filename, options{}, callback_url|webhook_url|callback.url, callback_token, wait|mode:"wait", timeout_seconds (0=infinite), job_timeout_seconds (0=no limit), include_data
+- Callback notify: Studio POSTs JSON {event:"job.completed|job.failed|job.cancelled", delivered_at, job:{...images[].base64/data_url...}}, header X-ZSD-Event, optional Authorization: Bearer callback_token; 3 delivery attempts; status in job.callback
+- GET /v1/jobs[?include_data=1] list ; GET /v1/jobs/{id}[?include_data=1] ; GET /v1/jobs/{id}/wait?timeout_seconds=N (200 terminal / 202 timeout) ; GET /v1/jobs/{id}/images/{index} (binary) ; POST /v1/jobs/{id}/cancel (queued only, 409 otherwise) ; POST /v1/shutdown (api-only or --api-allow-shutdown)
+- Job statuses: queued, running, completed, failed, cancelled ; job_id supports zsd-N or N ; Bearer token or X-API-Key on /v1/*, /health open
+- CLI: deploy\zsd.exe api-health | api-gen [--wait --timeout SEC --out-dir DIR --count N --callback-url URL --callback-token T --include-data] | api-status --id | api-wait --id | api-cancel --id | api-image --id [--index N] | api-shutdown ; --api-url/--api-token ; api timeout in seconds (0=infinite), legacy gen --timeout stays ms
+- Verified 2026-12-27 (CUDA, worker=1, sd-turbo): async 202; n=2 two PNGs; include_data two base64; callback job.completed with valid PNG base64 + Bearer auth; wait:true 200; GET wait timeout 1s -> 202, long wait -> 200; queued job cancel 200; CLI end-to-end and api-shutdown cleanup
+- Docs: docs\ASYNC_HTTP_API.md
+
 ## Pascal tools
 
 - Units in clients\pascal: zSDCPP.Types, zSDCPP.Json, zSDCPP.Protocol, zSDCPP.Client, zSDCPP.Service.Manager, zSDCPP.MCP, lingofuse_import, lingofuse_helper
-- CLI: deploy\zsd.exe — info | models | status | gen | raw <api> [json] | help
-- Workbench (v2.1): deploy\zSDStudio.exe — light illustrated LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 workers (slot 0 persistent LingoFuse service + extra slots as zsd.exe children), model switch/download, third-party model hint
+- CLI: deploy\zsd.exe — info | models | status | gen | raw <api> [json] | help | api-health | api-gen | api-status | api-wait | api-cancel | api-image | api-shutdown
+- Workbench (v2.1): deploy\zSDStudio.exe — light illustrated LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 workers (slot 0 persistent LingoFuse service + extra slots as zsd.exe children), model switch/download, third-party model hint, built-in async HTTP API (zsd2.api.pas, default 127.0.0.1:8795)
 - MCP gateway: deploy\zsd_mcp.exe — stdio or Streamable HTTP (POST /mcp, GET /health), Bearer token optional, 6 tools: zsd_status, zsd_info, zsd_list_models, zsd_generate, zsd_img2img, zsd_download_model
 - Legacy v1 UI: demos\zSDStudio (output deploy\legacy\zSDStudio.exe via pmmake)
 - Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|vulkan|cuda|pascal), scripts\build_installer.ps1 (-Variant all -Version 2.1.0), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
@@ -65,4 +77,4 @@ sd-turbo (default; sd; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), s
 
 ## Docs
 
-README.md (zh), README_EN.md (en), docs\API.md, docs\ARCHITECTURE.md, docs\BUILD_CPP.md, docs\MODEL_PACKAGES.md, docs\PASCAL_CLIENT.md, docs\PLATFORM_COMPATIBILITY.md, docs\UI_DESIGN.md, docs\PRODUCT.md, docs\DESIGN.md, docs\verification.md, docs\INSTALL_WINDOWS.md, docs\mcp-api.md, LICENSE, LICENSE_OVERVIEW.md, THIRD_PARTY_NOTICES.md, LICENSES\stable-diffusion.cpp-MIT.txt
+README.md (zh), README_EN.md (en), docs\API.md, docs\ASYNC_HTTP_API.md, docs\ARCHITECTURE.md, docs\BUILD_CPP.md, docs\MODEL_PACKAGES.md, docs\PASCAL_CLIENT.md, docs\PLATFORM_COMPATIBILITY.md, docs\UI_DESIGN.md, docs\PRODUCT.md, docs\DESIGN.md, docs\verification.md, docs\INSTALL_WINDOWS.md, docs\mcp-api.md, LICENSE, LICENSE_OVERVIEW.md, THIRD_PARTY_NOTICES.md, LICENSES\stable-diffusion.cpp-MIT.txt

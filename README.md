@@ -51,11 +51,13 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 
 `zsd.exe` 按 `--backend auto|cpu|vulkan|cuda` 自动拉起对应变体服务（顺序 cuda → vulkan → cpu）；也可以先 `scripts\start_service.ps1 -Backend cpu -Models .\models` 手动起服务，再加 `--no-start` 连接。
 
+异步 HTTP API（供 LLM / Agent / 其他程序调用）：`zSDStudio.exe` 启动后默认在 `http://127.0.0.1:8795` 提供异步任务 API，支持提交即返回、完成后回调通知（图片 base64 直接推送）、等待/轮询取图与一次多张；`zsd.exe api-gen --wait --out-dir <dir>` 可直接作为命令行调用示例。接口、参数、回调格式与 CLI 示例见 `docs/ASYNC_HTTP_API.md`。
+
 ## 模型与配套
 
 - 模型权重托管在 ModelScope：`PassByYou888/sd-models` 系列仓库（`https://www.modelscope.cn/models/PassByYou888/sd-models`），仓库内只放 `model_packages\*.json` 包描述与下载清单 `scripts\model_files.json`。
 - 已提供 9 个模型包：`sd-turbo`（默认冒烟包）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`。
-- 配套文档：`docs/API.md`、`docs/ARCHITECTURE.md`、`docs/BUILD_CPP.md`、`docs/MODEL_PACKAGES.md`、`docs/PASCAL_CLIENT.md`、`docs/PLATFORM_COMPATIBILITY.md`、`docs/INSTALL_WINDOWS.md`、`docs/UI_DESIGN.md`、`docs/PRODUCT.md`、`docs/DESIGN.md`、`docs/verification.md`、`docs/mcp-api.md`。
+- 配套文档：`docs/API.md`、`docs/ASYNC_HTTP_API.md`、`docs/ARCHITECTURE.md`、`docs/BUILD_CPP.md`、`docs/MODEL_PACKAGES.md`、`docs/PASCAL_CLIENT.md`、`docs/PLATFORM_COMPATIBILITY.md`、`docs/INSTALL_WINDOWS.md`、`docs/UI_DESIGN.md`、`docs/PRODUCT.md`、`docs/DESIGN.md`、`docs/verification.md`、`docs/mcp-api.md`。
 - 英文简介：`README_EN.md`；机器可读摘要：`llms.txt`。
 
 ## 许可
