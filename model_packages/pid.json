@@ -1,0 +1,25 @@
+{
+  "id": "pid",
+  "name": "pid",
+  "family": "pid",
+  "kind": "upscaler",
+  "description": "超分/放大 · PiD 1.5 Flux.2 1024→4096 4step 像素扩散解码/放大器（bf16）（1 个文件，2.61 GiB）",
+  "aliases": [],
+  "tags": [
+    "upscaler"
+  ],
+  "files": [
+    "upscalers/pid/pid_1.5_flux2_1024_to_4096_4step_bf16.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 2800744982,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "upscalers/pid/pid_1.5_flux2_1024_to_4096_4step_bf16.safetensors",
+  "upstream": "Comfy-Org/PixelDiT"
+}

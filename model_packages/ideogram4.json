@@ -1,0 +1,26 @@
+{
+  "id": "ideogram4",
+  "name": "ideogram4",
+  "family": "ideogram4",
+  "kind": "image",
+  "description": "图像生成/编辑 · Ideogram4 conditional transformer GGUF Q4_0（2 个文件，10.51 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/ideogram4/ideogram4-Q4_0.gguf",
+    "image/ideogram4/ideogram4_uncond-Q4_0.gguf"
+  ],
+  "file_count": 2,
+  "size_bytes": 11287641664,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/ideogram4/ideogram4-Q4_0.gguf",
+  "upstream": "leejet/ideogram-4-GGUF"
+}

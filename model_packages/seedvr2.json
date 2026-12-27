@@ -1,0 +1,28 @@
+{
+  "id": "seedvr2",
+  "name": "seedvr2",
+  "family": "seedvr2",
+  "kind": "upscaler",
+  "description": "超分/放大 · SeedVR2 3B 视频/图像超分模型（int8_convrot）（3 个文件，11.45 GiB）",
+  "aliases": [],
+  "tags": [
+    "upscaler"
+  ],
+  "files": [
+    "upscalers/seedvr2/seedvr2_3b_int8_convrot.safetensors",
+    "upscalers/seedvr2/seedvr2_7b_sharp_int8_convrot.safetensors",
+    "upscalers/seedvr2/seedvr2_ema_vae_fp16.safetensors"
+  ],
+  "file_count": 3,
+  "size_bytes": 12294482494,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "upscalers/seedvr2/seedvr2_3b_int8_convrot.safetensors",
+  "vae": "upscalers/seedvr2/seedvr2_ema_vae_fp16.safetensors",
+  "upstream": "Comfy-Org/SeedVR2"
+}

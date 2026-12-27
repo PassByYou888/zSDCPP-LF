@@ -1,0 +1,31 @@
+{
+  "id": "qwen-image-2.1",
+  "name": "qwen-image-2.1",
+  "family": "qwen-image-2.1",
+  "kind": "image",
+  "description": "图像生成/编辑 · Qwen-Image 2.1 transformer（GGUF Q4_K）（3 个文件，9.22 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "qwen-image"
+  ],
+  "files": [
+    "image/qwen-image-2.1/qwen_image_2.1-Q4_K.gguf",
+    "shared/qwen_image_2.1_vae_bf16.safetensors",
+    "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf"
+  ],
+  "file_count": 3,
+  "size_bytes": 9900790072,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2",
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/qwen-image-2.1/qwen_image_2.1-Q4_K.gguf",
+  "vae": "shared/qwen_image_2.1_vae_bf16.safetensors",
+  "llm": "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf",
+  "upstream": "leejet/Qwen-Image-2.1-GGUF"
+}

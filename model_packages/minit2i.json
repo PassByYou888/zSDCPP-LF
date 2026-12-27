@@ -1,0 +1,25 @@
+{
+  "id": "minit2i",
+  "name": "minit2i",
+  "family": "minit2i",
+  "kind": "image",
+  "description": "图像生成/编辑 · MiniT2I minit2i-b-16 transformer（safetensors）（1 个文件，0.96 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/minit2i/diffusion_pytorch_model.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 1032534472,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/minit2i/diffusion_pytorch_model.safetensors",
+  "upstream": "MiniT2I/MiniT2I"
+}

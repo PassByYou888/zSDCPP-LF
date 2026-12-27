@@ -1,0 +1,32 @@
+{
+  "id": "sd3.5-large",
+  "name": "sd3.5-large",
+  "family": "sd3.5-large",
+  "kind": "image",
+  "description": "图像生成/编辑 · SD3.5 Large (needs shared clip_l/clip_g/t5xxl)（4 个文件，25.97 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "sd"
+  ],
+  "files": [
+    "sd/sd3.5-large/sd3.5_large.safetensors",
+    "shared/clip_l.safetensors",
+    "shared/clip_g.safetensors",
+    "shared/t5xxl_fp16.safetensors"
+  ],
+  "file_count": 4,
+  "size_bytes": 27883746614,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "model": "sd/sd3.5-large/sd3.5_large.safetensors",
+  "clip_l": "shared/clip_l.safetensors",
+  "clip_g": "shared/clip_g.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "upstream": "AI-ModelScope/stable-diffusion-3.5-large (ModelScope mirror)"
+}

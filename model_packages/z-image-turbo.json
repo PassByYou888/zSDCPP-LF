@@ -1,7 +1,8 @@
 {
   "id": "z-image-turbo",
   "name": "Z-Image Turbo",
-  "family": "z-image",
+  "family": "z-image-turbo",
+  "kind": "image",
   "description": "Z-Image Turbo GGUF Q4_K — 8 步 1024 出图（VAE shared/ae + LLM Qwen3-4B-Instruct）",
   "aliases": [
     "zimage-turbo",
@@ -12,9 +13,18 @@
     "fast",
     "gguf"
   ],
+  "files": [
+    "z-image/z-image-turbo/z_image_turbo-Q4_K.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 3864250304,
+  "uncensored": false,
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  },
   "diffusion_model": "z-image/z-image-turbo/z_image_turbo-Q4_K.gguf",
-  "vae": "shared/ae.safetensors",
-  "llm": "shared/qwen3-4b-instruct-2507-Q8_0.gguf",
+  "upstream": "Tongyi-MAI/Z-Image-Turbo",
   "defaults": {
     "scheduler": "discrete",
     "cfg_scale": 1.0,
@@ -24,9 +34,6 @@
     "width": 1024,
     "height": 1024
   },
-  "upstream": "Tongyi-MAI/Z-Image-Turbo",
-  "source": {
-    "modelscope": "PassByYou888/sd-models",
-    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
-  }
+  "vae": "shared/ae.safetensors",
+  "llm": "shared/qwen3-4b-instruct-2507-Q8_0.gguf"
 }

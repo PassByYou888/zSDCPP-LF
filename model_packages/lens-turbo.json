@@ -1,0 +1,25 @@
+{
+  "id": "lens-turbo",
+  "name": "lens-turbo",
+  "family": "lens-turbo",
+  "kind": "image",
+  "description": "图像生成/编辑 · Lens Turbo transformer（bf16）（1 个文件，7.64 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/lens/lens-turbo/lens_turbo_bf16.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 8208595784,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/lens/lens-turbo/lens_turbo_bf16.safetensors",
+  "upstream": "Comfy-Org/Lens"
+}

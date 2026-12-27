@@ -1,0 +1,33 @@
+{
+  "id": "qwen-image-2.1-uc-abenzerps",
+  "name": "qwen-image-2.1-uc-abenzerps",
+  "family": "qwen-image-2.1-uc-abenzerps",
+  "kind": "image",
+  "description": "【脱敏模型】图像生成/编辑 · Qwen-Image-2.1 Uncensored GGUF Q4_K_M；模型卡明确无内置安全检查/无内容过滤器、无提示拒绝；sd.cpp 提交转换；复用 s…（3 个文件，9.60 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "qwen-image",
+    "uncensored"
+  ],
+  "files": [
+    "image/qwen-image-2.1/qwen-image-2.1-uc-abenzerps/qwen-image-2.1-UC-Q4_K_M.gguf",
+    "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf",
+    "shared/qwen_image_2.1_vae_bf16.safetensors"
+  ],
+  "file_count": 3,
+  "size_bytes": 10307853368,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch3",
+      "PassByYou888/sd-models",
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/qwen-image-2.1/qwen-image-2.1-uc-abenzerps/qwen-image-2.1-UC-Q4_K_M.gguf",
+  "llm": "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf",
+  "vae": "shared/qwen_image_2.1_vae_bf16.safetensors",
+  "upstream": "KasugaiSakura/Qwen-Image-2.1-Uncensored-Abenzerps-GGUF"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "flux1-dev",
+  "name": "flux1-dev",
+  "family": "flux1-dev",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.1-dev GGUF Q4_K（4 个文件，16.11 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "flux"
+  ],
+  "files": [
+    "flux1/flux1-dev/flux1-dev-q4_k.gguf",
+    "shared/ae.safetensors",
+    "shared/clip_l.safetensors",
+    "shared/t5xxl_fp16.safetensors"
+  ],
+  "file_count": 4,
+  "size_bytes": 17294815740,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "flux1/flux1-dev/flux1-dev-q4_k.gguf",
+  "vae": "shared/ae.safetensors",
+  "clip_l": "shared/clip_l.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "upstream": "leejet/FLUX.1-dev-gguf"
+}

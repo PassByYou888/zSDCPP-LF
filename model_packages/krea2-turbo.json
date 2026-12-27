@@ -1,0 +1,25 @@
+{
+  "id": "krea2-turbo",
+  "name": "krea2-turbo",
+  "family": "krea2-turbo",
+  "kind": "image",
+  "description": "图像生成/编辑 · Krea2 Turbo transformer（GGUF Q4_K_M）（1 个文件，6.72 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/krea2/krea2-turbo/Krea-2-Turbo-Q4_K_M.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 7216993376,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/krea2/krea2-turbo/Krea-2-Turbo-Q4_K_M.gguf",
+  "upstream": "realrebelai/KREA-2_GGUFs"
+}

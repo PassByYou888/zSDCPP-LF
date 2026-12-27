@@ -1,0 +1,32 @@
+{
+  "id": "qwen-image-edit-2511",
+  "name": "qwen-image-edit-2511",
+  "family": "qwen-image-edit-2511",
+  "kind": "image",
+  "description": "图像生成/编辑 · Qwen-Image-Edit 2511 GGUF Q4_K_M（4 个文件，20.53 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "qwen-image"
+  ],
+  "files": [
+    "qwen-image/qwen-image-edit-2511/qwen-image-edit-2511-Q4_K_M.gguf",
+    "shared/qwen_image_vae.safetensors",
+    "shared/qwen2.5-vl-7b-Q8_0.gguf",
+    "shared/qwen2.5-vl-7b-mmproj-Q8_0.gguf"
+  ],
+  "file_count": 4,
+  "size_bytes": 22048280550,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "qwen-image/qwen-image-edit-2511/qwen-image-edit-2511-Q4_K_M.gguf",
+  "vae": "shared/qwen_image_vae.safetensors",
+  "llm": "shared/qwen2.5-vl-7b-Q8_0.gguf",
+  "llm_vision": "shared/qwen2.5-vl-7b-mmproj-Q8_0.gguf",
+  "upstream": "unsloth/Qwen-Image-Edit-2511-GGUF"
+}

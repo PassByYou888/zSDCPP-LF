@@ -1,0 +1,32 @@
+{
+  "id": "flux1-kontext",
+  "name": "flux1-kontext",
+  "family": "flux1-kontext",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.1-Kontext-dev GGUF Q4_K_M (image editing)（4 个文件，16.11 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "flux"
+  ],
+  "files": [
+    "flux1/flux1-kontext-dev/flux1-kontext-dev-Q4_K_M.gguf",
+    "shared/ae.safetensors",
+    "shared/clip_l.safetensors",
+    "shared/t5xxl_fp16.safetensors"
+  ],
+  "file_count": 4,
+  "size_bytes": 17301107324,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "flux1/flux1-kontext-dev/flux1-kontext-dev-Q4_K_M.gguf",
+  "vae": "shared/ae.safetensors",
+  "clip_l": "shared/clip_l.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "upstream": "QuantStack/FLUX.1-Kontext-dev-GGUF"
+}

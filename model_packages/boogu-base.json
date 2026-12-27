@@ -1,0 +1,25 @@
+{
+  "id": "boogu-base",
+  "name": "boogu-base",
+  "family": "boogu-base",
+  "kind": "image",
+  "description": "图像生成/编辑 · Boogu Image Base transformer（fp8_scaled）（1 个文件，9.61 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/boogu-image/boogu-base/boogu_image_base_fp8_scaled.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 10313835784,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/boogu-image/boogu-base/boogu_image_base_fp8_scaled.safetensors",
+  "upstream": "Comfy-Org/Boogu-Image"
+}

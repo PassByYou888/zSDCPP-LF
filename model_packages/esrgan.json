@@ -1,0 +1,25 @@
+{
+  "id": "esrgan",
+  "name": "esrgan",
+  "family": "esrgan",
+  "kind": "upscaler",
+  "description": "超分/放大 · Real-ESRGAN anime upscaler（2 个文件，0.03 GiB）",
+  "aliases": [],
+  "tags": [
+    "upscaler"
+  ],
+  "files": [
+    "upscalers/RealESRGAN_x4plus_anime_6B.pth",
+    "upscalers/4xNomos2_hq_mosr.pth"
+  ],
+  "file_count": 2,
+  "size_bytes": 35152293,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "upstream": "ximso/RealESRGAN_x4plus_anime_6B"
+}

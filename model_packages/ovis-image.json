@@ -1,0 +1,25 @@
+{
+  "id": "ovis-image",
+  "name": "ovis-image",
+  "family": "ovis-image",
+  "kind": "image",
+  "description": "图像生成/编辑 · Ovis-Image-7B transformer（GGUF Q4_0）（1 个文件，3.91 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/ovis-image/ovis_image-Q4_0.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 4200182496,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/ovis-image/ovis_image-Q4_0.gguf",
+  "upstream": "leejet/Ovis-Image-7B-GGUF"
+}

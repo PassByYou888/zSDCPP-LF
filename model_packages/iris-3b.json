@@ -1,0 +1,25 @@
+{
+  "id": "iris-3b",
+  "name": "iris-3b",
+  "family": "iris-3b",
+  "kind": "image",
+  "description": "图像生成/编辑 · Iris-3B 像素空间生成模型（safetensors）（1 个文件，11.13 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/iris-3b/model.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 11950112680,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/iris-3b/model.safetensors",
+  "upstream": "speridlabs/iris-3b"
+}

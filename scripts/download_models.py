@@ -3,18 +3,20 @@
 """Download zSDCPP-LF model packages (Stable Diffusion / FLUX / Z-Image / Qwen-Image ...).
 
 Source of truth
-  * model_packages/<id>.json   one passthrough package descriptor per model
-  * scripts/model_files.json   file manifest (url / size / sha256) extracted from the
-                               reference models collection (ModelScope:
-                               PassByYou888/sd-models, sd-models-batch2, sd-models-batch3)
+  * model_packages/<id>.json   one package descriptor per model family (70 families,
+                               142 files across PassByYou888/sd-models, sd-models-batch2
+                               and sd-models-batch3 on ModelScope)
+  * scripts/model_files.json   per-file manifest (ModelScope direct URL + hf-mirror fallback,
+                               size / sha256, batch3 neutral remote path mapping)
 
 Layout written under --dest (the service models root):
     <dest>/<component path>              e.g. sd/sd-turbo/sd_turbo.safetensors, shared/ae.safetensors
-    <dest>/_zsd_packages/<id>/zsd_model.json
+    <dest>/_zsd_packages/<id>/zsd_model.json   all catalog descriptors are seeded on every run
 
 Usage
     python scripts/download_models.py --list
     python scripts/download_models.py --dest ./models --models sd-turbo
+    python scripts/download_models.py --dest ./models --models flux1-dev --source modelscope
     python scripts/download_models.py --dest ./models --models all --source modelscope
     python scripts/download_models.py --dest ./models --models sd-turbo --check
 """
@@ -42,7 +44,7 @@ def _first_existing(cands):
 
 
 # Works both in the repo (scripts/download_models.py) and in a flat deploy /
-# Q demo folder (download_models.py + model_packages/ + scripts/model_files.json).
+# installed folder (download_models.py + model_packages/ + scripts/model_files.json).
 PACKAGE_DIR = _first_existing([
     os.path.join(HERE, "model_packages"),
     os.path.join(REPO, "model_packages"),
@@ -69,6 +71,7 @@ def load_packages():
         with open(os.path.join(PACKAGE_DIR, name), "r", encoding="utf-8-sig") as f:
             j = json.load(f)
         pid = j.get("id") or os.path.splitext(name)[0]
+        j["_file"] = name
         packages[pid] = j
     return packages
 
@@ -78,7 +81,22 @@ def load_manifest():
         return json.load(f)
 
 
-def component_paths(pkg):
+def package_files(pkg):
+    """All relative model files required by a package (own weights + shared deps)."""
+    out = []
+    listed = pkg.get("files")
+    if isinstance(listed, list):
+        for v in listed:
+            if isinstance(v, str) and v.strip() and v.strip() not in out:
+                out.append(v.strip())
+    for key in COMPONENT_KEYS:
+        v = pkg.get(key)
+        if isinstance(v, str) and v.strip() and v.strip() not in out:
+            out.append(v.strip())
+    return out
+
+
+def package_component_paths(pkg):
     out = []
     for key in COMPONENT_KEYS:
         v = pkg.get(key)
@@ -106,7 +124,7 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def download(url, dest, size=None, sha256=None):
+def download_once(url, dest, size=None, sha256=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     part = dest + ".part"
     have = os.path.getsize(part) if os.path.exists(part) else 0
@@ -114,7 +132,7 @@ def download(url, dest, size=None, sha256=None):
         os.remove(part)
         have = 0
 
-    headers = {"User-Agent": "zSDCPP-LF/0.1 (python-urllib)"}
+    headers = {"User-Agent": "zSDCPP-LF/2.2 (python-urllib)"}
     if have > 0:
         headers["Range"] = f"bytes={have}-"
 
@@ -143,9 +161,9 @@ def download(url, dest, size=None, sha256=None):
                         pct = f"{have * 100.0 / total:5.1f}%" if total else "  ?  "
                         print(f"    {pct} {human(have)} / {human(total)}", flush=True)
     except urllib.error.HTTPError as e:
-        raise SystemExit(f"download failed ({e.code}) {url}\n  dest: {dest}")
+        raise RuntimeError(f"HTTP {e.code}") from e
     except urllib.error.URLError as e:
-        raise SystemExit(f"download failed ({e.reason}) {url}\n  dest: {dest}")
+        raise RuntimeError(str(e.reason)) from e
 
     os.replace(part, dest)
     if size and os.path.getsize(dest) != int(size):
@@ -155,17 +173,59 @@ def download(url, dest, size=None, sha256=None):
         got = sha256_file(dest)
         if got.lower() != sha256.lower():
             os.remove(dest)
-            raise SystemExit(f"sha256 mismatch for {dest}\n  expected {sha256}\n  got      {got}")
+            raise RuntimeError(f"sha256 mismatch\n  expected {sha256}\n  got      {got}")
 
 
-def pick_url(entry, source):
-    if source == "hf":
-        url = entry.get("source_url") or entry.get("url")
-    else:
-        url = entry.get("url") or entry.get("source_url")
-    if not url:
-        raise SystemExit("manifest entry has neither url nor source_url")
-    return url
+def pick_urls(entry, source):
+    ms = entry.get("url") or ""
+    hf = entry.get("source_url") or ""
+    ordered = [ms, hf] if source != "hf" else [hf, ms]
+    out = []
+    for u in ordered:
+        if u and u not in out:
+            out.append(u)
+    if not out:
+        raise RuntimeError("manifest entry has neither ModelScope url nor source_url")
+    return out
+
+
+def download_with_fallback(entry, source, dest, size=None, sha256=None):
+    urls = pick_urls(entry, source)
+    last = None
+    for idx, url in enumerate(urls):
+        label = "ModelScope" if "modelscope.cn" in url else "hf-mirror"
+        print(f"    GET [{label}] {url}", flush=True)
+        try:
+            download_once(url, dest, size, sha256)
+            return
+        except RuntimeError as e:
+            last = e
+            if idx + 1 < len(urls):
+                print(f"    {label} 失败（{e}），切换备用源重试 ...", flush=True)
+            else:
+                raise SystemExit(f"download failed: {e}\n  dest: {dest}")
+    raise SystemExit(f"download failed: {last}\n  dest: {dest}")
+
+
+def seed_catalog(dest_root, packages):
+    """Stage every catalog descriptor under <dest>/_zsd_packages so the service
+    lists models that have not been downloaded yet (status = 未下载, downloadable)."""
+    pkg_root = os.path.join(dest_root, "_zsd_packages")
+    os.makedirs(pkg_root, exist_ok=True)
+    count = 0
+    for pid, p in packages.items():
+        dst_dir = os.path.join(pkg_root, pid)
+        os.makedirs(dst_dir, exist_ok=True)
+        dst_json = os.path.join(dst_dir, "zsd_model.json")
+        src = os.path.join(PACKAGE_DIR, p.get("_file") or (pid + ".json"))
+        try:
+            if os.path.exists(dst_json) and os.path.getsize(dst_json) == os.path.getsize(src):
+                continue
+            shutil.copyfile(src, dst_json)
+            count += 1
+        except OSError as e:
+            print(f"  warning: cannot seed descriptor {pid}: {e}", flush=True)
+    return count
 
 
 def main():
@@ -190,15 +250,21 @@ def main():
     files = manifest.get("files", {})
 
     if args.list:
-        print(f"{'id':<18} {'family':<12} {'size':>10}  description")
+        print(f"{'id':<28} {'kind':<10} {'files':>5} {'size':>10}  description")
         for pid, p in packages.items():
-            paths = [pp for _, pp in component_paths(p)]
+            paths = package_files(p)
             total = sum(int(files.get(pp, {}).get("size") or 0) for pp in paths)
-            print(f"{pid:<18} {p.get('family',''):<12} {human(total):>10}  {p.get('description','')}")
-        print("\nAliases:")
+            desc = (p.get("description") or "").replace("\n", " ")
+            print(f"{pid:<28} {p.get('kind','image'):<10} {len(paths):>5} {human(total):>10}  {desc}")
+        print(f"\n{len(packages)} packages, {len(files)} files in scripts/model_files.json")
+        print("Aliases:")
+        any_alias = False
         for pid, p in packages.items():
             if p.get("aliases"):
+                any_alias = True
                 print(f"  {pid}: {', '.join(p['aliases'])}")
+        if not any_alias:
+            print("  (none)")
         return 0
 
     # Resolve selection (ids + aliases).
@@ -207,7 +273,7 @@ def main():
         name_to_id[pid.lower()] = pid
         for a in p.get("aliases") or []:
             name_to_id[str(a).lower()] = pid
-    if args.models.strip().lower() == "all":
+    if args.models.strip().lower() == "all" or (args.check and not args.models.strip()):
         selected = list(packages.keys())
     else:
         requested = [x.strip() for x in args.models.split(",") if x.strip()]
@@ -223,50 +289,68 @@ def main():
 
     dest_root = os.path.abspath(args.dest)
     os.makedirs(dest_root, exist_ok=True)
-    pkg_root = os.path.join(dest_root, "_zsd_packages")
-    os.makedirs(pkg_root, exist_ok=True)
+    seeded = seed_catalog(dest_root, packages)
+    if seeded:
+        print(f"catalog seeded: {seeded} descriptor(s) -> {os.path.join(dest_root, '_zsd_packages')}")
 
     missing_total = 0
+    failed_total = 0
     for pid in selected:
         p = packages[pid]
-        comps = component_paths(p)
-        print(f"\n== {pid} ({p.get('name', pid)}) family={p.get('family','')} ==")
+        comps = package_files(p)
+        print(f"\n== {pid} ({p.get('name', pid)}) kind={p.get('kind', 'image')} files={len(comps)} ==")
         ok_all = True
-        missing = False
-        for key, rel in comps:
+        for rel in comps:
             entry = files.get(rel)
             if not entry:
-                print(f"  [{key}] {rel}: NOT in scripts/model_files.json — skip")
+                print(f"  {rel}: NOT in scripts/model_files.json — skip")
                 ok_all = False
                 continue
             dest = os.path.join(dest_root, rel.replace("/", os.sep))
             want = int(entry.get("size") or 0)
             have = os.path.getsize(dest) if os.path.exists(dest) else -1
-            state = "ok" if (have > 0 and (want == 0 or have == want)) else ("MISSING" if have < 0 else f"size mismatch ({have})")
-            print(f"  [{key}] {rel}: {state} ({human(have if have > 0 else want)})", flush=True)
             if have > 0 and (want == 0 or have == want) and not args.force:
+                print(f"  {rel}: ok ({human(have)})", flush=True)
                 continue
-            missing = True
+            state = "MISSING" if have < 0 else (
+                "ok" if (have > 0 and (want == 0 or have == want)) else f"size mismatch ({have})")
+            print(f"  {rel}: {state} ({human(have if have > 0 else want)})", flush=True)
+            ok_all = False
             missing_total += 1
             if args.check:
-                ok_all = False
                 continue
-            print(f"    GET {pick_url(entry, args.source)}", flush=True)
-            download(pick_url(entry, args.source), dest, want, entry.get("sha256"))
-        # stage descriptor (idempotent, even in --check mode)
-        dst_dir = os.path.join(pkg_root, pid)
-        os.makedirs(dst_dir, exist_ok=True)
-        dst_json = os.path.join(dst_dir, "zsd_model.json")
-        shutil.copyfile(os.path.join(PACKAGE_DIR, pid + ".json"), dst_json)
-        print(f"  descriptor -> {dst_json}")
+            try:
+                download_with_fallback(entry, args.source, dest, want, entry.get("sha256"))
+            except SystemExit as e:
+                print(f"  [失败] {rel}: {e}", flush=True)
+                failed_total += 1
+                continue
+            print(f"  {rel}: 完成", flush=True)
+            ok_all = True  # re-evaluated below if a later file fails
+        if not args.check:
+            # Exact final status: every required file must exist with the right size.
+            ok_all = True
+            for rel in comps:
+                entry = files.get(rel)
+                if not entry:
+                    ok_all = False
+                    continue
+                dest = os.path.join(dest_root, rel.replace("/", os.sep))
+                want = int(entry.get("size") or 0)
+                have = os.path.getsize(dest) if os.path.exists(dest) else -1
+                if not (have > 0 and (want == 0 or have == want)):
+                    ok_all = False
+                    break
         if args.check and not ok_all:
             print("  status: incomplete")
+        elif not args.check:
+            print("  status: " + ("ok" if ok_all else "incomplete"))
 
     if args.check:
-        print(f"\n--check finished: {missing_total} file(s) missing")
+        print(f"\n--check finished: {missing_total} file(s) missing across {len(selected)} package(s)")
         return 0 if missing_total == 0 else 2
-    print(f"\ndone: {len(selected)} package(s), {missing_total} file(s) fetched into {dest_root}")
-    return 0
+    print(f"\ndone: {len(selected)} package(s), {missing_total} file(s) needed, {failed_total} failed into {dest_root}")
+    return 0 if failed_total == 0 else 1
 
 
 if __name__ == "__main__":

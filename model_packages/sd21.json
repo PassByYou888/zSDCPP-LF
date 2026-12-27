@@ -1,0 +1,26 @@
+{
+  "id": "sd21",
+  "name": "sd21",
+  "family": "sd21",
+  "kind": "image",
+  "description": "图像生成/编辑 · Stable Diffusion 2.1 512（1 个文件，4.86 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "sd"
+  ],
+  "files": [
+    "sd/sd21/v2-1_512-ema-pruned.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 5214604494,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "model": "sd/sd21/v2-1_512-ema-pruned.safetensors",
+  "upstream": "Manojb/stable-diffusion-2-1-base"
+}

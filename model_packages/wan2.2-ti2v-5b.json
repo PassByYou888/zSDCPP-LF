@@ -1,0 +1,25 @@
+{
+  "id": "wan2.2-ti2v-5b",
+  "name": "wan2.2-ti2v-5b",
+  "family": "wan2.2-ti2v-5b",
+  "kind": "video",
+  "description": "视频生成 · Wan2.2 TI2V 5B GGUF Q4_K_M（1 个文件，3.20 GiB）",
+  "aliases": [],
+  "tags": [
+    "video"
+  ],
+  "files": [
+    "video/wan2.2-ti2v-5b/Wan2.2-TI2V-5B-Q4_K_M.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 3433116000,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "video/wan2.2-ti2v-5b/Wan2.2-TI2V-5B-Q4_K_M.gguf",
+  "upstream": "QuantStack/Wan2.2-TI2V-5B-GGUF"
+}

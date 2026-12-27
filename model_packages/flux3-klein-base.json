@@ -1,0 +1,26 @@
+{
+  "id": "flux3-klein-base",
+  "name": "flux3-klein-base",
+  "family": "flux3-klein-base",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.3 Image Klein Base 底模 transformer（GGUF Q4_K）（1 个文件，3.25 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "flux"
+  ],
+  "files": [
+    "image/flux3/flux3-klein-base/flux3-image-klein-base-Q4_K.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 3493575712,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/flux3/flux3-klein-base/flux3-image-klein-base-Q4_K.gguf",
+  "upstream": "leejet/flux-3-image-klein-base-GGUF"
+}

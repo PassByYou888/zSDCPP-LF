@@ -1,0 +1,25 @@
+{
+  "id": "moss-base",
+  "name": "moss-base",
+  "family": "moss-base",
+  "kind": "image",
+  "description": "图像生成/编辑 · MOSS-Image Base transformer（GGUF Q4_K）（1 个文件，3.10 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/moss-image/moss-base/MOSS-Image-Base-Q4_K.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 3327400800,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/moss-image/moss-base/MOSS-Image-Base-Q4_K.gguf",
+  "upstream": "leejet/MOSS-Image-Base-GGUF"
+}

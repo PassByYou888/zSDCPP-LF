@@ -1,0 +1,31 @@
+{
+  "id": "hunyuanvideo-1.5",
+  "name": "hunyuanvideo-1.5",
+  "family": "hunyuanvideo-1.5",
+  "kind": "video",
+  "description": "视频生成 · HunyuanVideo 1.5 720p T2V transformer（fp16）（5 个文件，26.10 GiB）",
+  "aliases": [],
+  "tags": [
+    "video"
+  ],
+  "files": [
+    "video/hunyuanvideo-1.5/hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+    "video/hunyuanvideo-1.5/hunyuanvideo1.5_720p_i2v_cfg_distilled_fp8_scaled.safetensors",
+    "video/hunyuanvideo-1.5/byt5_small_glyphxl_fp16.safetensors",
+    "video/hunyuanvideo-1.5/hunyuanvideo15_vae_fp16.safetensors",
+    "video/hunyuanvideo-1.5/hunyuanvideo15_latent_upsampler_720p.safetensors"
+  ],
+  "file_count": 5,
+  "size_bytes": 28029558432,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "video/hunyuanvideo-1.5/hunyuanvideo1.5_720p_t2v_fp16.safetensors",
+  "t5xxl": "video/hunyuanvideo-1.5/byt5_small_glyphxl_fp16.safetensors",
+  "vae": "video/hunyuanvideo-1.5/hunyuanvideo15_vae_fp16.safetensors",
+  "upstream": "Comfy-Org/HunyuanVideo_1.5_repackaged"
+}

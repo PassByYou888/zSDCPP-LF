@@ -1,0 +1,31 @@
+{
+  "id": "chroma1-hd",
+  "name": "chroma1-hd",
+  "family": "chroma1-hd",
+  "kind": "image",
+  "description": "【脱敏模型】图像生成/编辑 · Chroma1-HD 8.9B GGUF Q4_K_M；官方卡说明未做安全对齐/无安全过滤器；复用 shared/t5xxl_fp16.safetensors、…（3 个文件，14.61 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "uncensored"
+  ],
+  "files": [
+    "chroma/chroma1-hd/Chroma1-HD-Q4_K_M.gguf",
+    "shared/t5xxl_fp16.safetensors",
+    "shared/ae.safetensors"
+  ],
+  "file_count": 3,
+  "size_bytes": 15689679204,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch3",
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "chroma/chroma1-hd/Chroma1-HD-Q4_K_M.gguf",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "vae": "shared/ae.safetensors",
+  "upstream": "silveroxides/Chroma1-HD-GGUF"
+}

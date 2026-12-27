@@ -1,0 +1,30 @@
+{
+  "id": "flux2-klein-base-4b",
+  "name": "flux2-klein-base-4b",
+  "family": "flux2-klein-base-4b",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.2 klein base 4B GGUF Q4_0（3 个文件，6.59 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "flux"
+  ],
+  "files": [
+    "flux2/flux2-klein-base-4b/flux-2-klein-base-4b-Q4_0.gguf",
+    "shared/flux2-vae.safetensors",
+    "shared/qwen3-4b-Q8_0.gguf"
+  ],
+  "file_count": 3,
+  "size_bytes": 7076995644,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "flux2/flux2-klein-base-4b/flux-2-klein-base-4b-Q4_0.gguf",
+  "vae": "shared/flux2-vae.safetensors",
+  "llm": "shared/qwen3-4b-Q8_0.gguf",
+  "upstream": "leejet/FLUX.2-klein-base-4B-GGUF"
+}

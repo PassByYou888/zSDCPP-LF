@@ -1,0 +1,25 @@
+{
+  "id": "hidream-o1-image",
+  "name": "hidream-o1-image",
+  "family": "hidream-o1-image",
+  "kind": "image",
+  "description": "图像生成/编辑 · HiDream-O1-Image-Dev (single-file --model)（1 个文件，6.50 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/hidream-o1-image/hidream_o1_image_dev_q5_0_akv.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 6980825216,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "model": "image/hidream-o1-image/hidream_o1_image_dev_q5_0_akv.gguf",
+  "upstream": "Solictous/HiDream-O1-Image-GGUF"
+}

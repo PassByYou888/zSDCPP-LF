@@ -1,0 +1,25 @@
+{
+  "id": "anima",
+  "name": "anima",
+  "family": "anima",
+  "kind": "image",
+  "description": "图像生成/编辑 · Anima preview3-base GGUF Q8_0（1 个文件，2.12 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/anima/anima-preview3-base-Q8_0.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 2276712576,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/anima/anima-preview3-base-Q8_0.gguf",
+  "upstream": "Bedovyy/Anima-GGUF"
+}

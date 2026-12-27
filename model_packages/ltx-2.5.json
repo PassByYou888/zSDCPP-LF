@@ -1,0 +1,32 @@
+{
+  "id": "ltx-2.5",
+  "name": "ltx-2.5",
+  "family": "ltx-2.5",
+  "kind": "video",
+  "description": "视频生成 · LTX-2.5 22B distilled transformer（GGUF Q4_K_M）（6 个文件，41.93 GiB）",
+  "aliases": [],
+  "tags": [
+    "video"
+  ],
+  "files": [
+    "video/ltx-2.5/ltx-2.5-22b-distilled-transformer-Q4_K_M.gguf",
+    "video/ltx-2.5/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+    "video/ltx-2.5/ltx-2.5-video-vae-conv-bf16.safetensors",
+    "video/ltx-2.5/ltx-2.5-audio-vae-bf16.safetensors",
+    "video/ltx-2.5/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+    "video/ltx-2.5/ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0.safetensors"
+  ],
+  "file_count": 6,
+  "size_bytes": 45026359232,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "video/ltx-2.5/ltx-2.5-22b-distilled-transformer-Q4_K_M.gguf",
+  "llm": "video/ltx-2.5/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+  "vae": "video/ltx-2.5/ltx-2.5-video-vae-conv-bf16.safetensors",
+  "upstream": "vantagewithai/LTX-2.5-GGUF"
+}

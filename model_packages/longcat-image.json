@@ -1,0 +1,25 @@
+{
+  "id": "longcat-image",
+  "name": "longcat-image",
+  "family": "longcat-image",
+  "kind": "image",
+  "description": "图像生成/编辑 · LongCat-Image GGUF Q4_K_M（1 个文件，3.41 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/longcat-image/LongCat-Image-Q4_K_M.gguf"
+  ],
+  "file_count": 1,
+  "size_bytes": 3661869280,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/longcat-image/LongCat-Image-Q4_K_M.gguf",
+  "upstream": "vantagewithai/LongCat-Image-GGUF"
+}

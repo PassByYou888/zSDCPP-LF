@@ -1,0 +1,29 @@
+{
+  "id": "llada-image",
+  "name": "llada-image",
+  "family": "llada-image",
+  "kind": "image",
+  "description": "图像生成/编辑 · LLaDA-Image Turbo 主模型（GGUF q8_0）（4 个文件，19.32 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "image/llada-image/llada-image-turbo-q8_0.gguf",
+    "image/llada-image/llada-image-turbo-text_encoder-q4_K.gguf",
+    "image/llada-image/llada-image-turbo-connectors.safetensors",
+    "image/llada-image/llada-image-turbo-connectors-edit.safetensors"
+  ],
+  "file_count": 4,
+  "size_bytes": 20746852272,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/llada-image/llada-image-turbo-q8_0.gguf",
+  "llm": "image/llada-image/llada-image-turbo-text_encoder-q4_K.gguf",
+  "upstream": "fszontagh/LLaDA-Image-Turbo-GGUF"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "taesd",
+  "name": "taesd",
+  "family": "taesd",
+  "kind": "taesd",
+  "description": "TAESD 预览解码器 · TAESD for SD1.x（8 个文件，0.12 GiB）",
+  "aliases": [],
+  "tags": [
+    "taesd"
+  ],
+  "files": [
+    "taesd/taesd.safetensors",
+    "taesd/taesdxl.safetensors",
+    "taesd/taesd3.safetensors",
+    "taesd/taef1.safetensors",
+    "taesd/taef2.safetensors",
+    "taesd/taeqi2_1.safetensors",
+    "taesd/taew2_1.safetensors",
+    "taesd/taew2_2.safetensors"
+  ],
+  "file_count": 8,
+  "size_bytes": 126089594,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "upstream": "madebyollin/taesd"
+}

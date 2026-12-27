@@ -1,0 +1,33 @@
+{
+  "id": "qwen-image-2.1-noctq-v4",
+  "name": "qwen-image-2.1-noctq-v4",
+  "family": "qwen-image-2.1-noctq-v4",
+  "kind": "image",
+  "description": "【脱敏模型】图像生成/编辑 · Noct-Q V4 Qwen-Image-2.1 Uncensored Realism INT8 convrot；标签 uncensored/nsfw/not-…（3 个文件，12.07 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "qwen-image",
+    "uncensored"
+  ],
+  "files": [
+    "image/qwen-image-2.1/noct-q-v4/NoctQ_V4_int8_convrot.safetensors",
+    "shared/qwen_image_2.1_vae_bf16.safetensors",
+    "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf"
+  ],
+  "file_count": 3,
+  "size_bytes": 12960079624,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch3",
+      "PassByYou888/sd-models-batch2",
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/qwen-image-2.1/noct-q-v4/NoctQ_V4_int8_convrot.safetensors",
+  "vae": "shared/qwen_image_2.1_vae_bf16.safetensors",
+  "llm": "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf",
+  "upstream": "Noctaluna/Noct-Q-Uncensored-Qwen-Image-2.1"
+}

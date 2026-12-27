@@ -1,0 +1,26 @@
+{
+  "id": "moss-nsfw-uncensored-lora",
+  "name": "moss-nsfw-uncensored-lora",
+  "family": "moss-nsfw-uncensored-lora",
+  "kind": "lora",
+  "description": "【脱敏】LoRA 适配 · 【脱敏 LoRA】MOSS-Image NSFW Uncensored LoRA F16（原始 2000 步版）；sd.cpp 实测 504/504 张量生效；…（2 个文件，0.14 GiB）",
+  "aliases": [],
+  "tags": [
+    "lora",
+    "uncensored"
+  ],
+  "files": [
+    "image/moss-image/moss-nsfw-uncensored-lora/MOSS-Image-NSFW-Uncensored-LoRA-F16.gguf",
+    "image/moss-image/moss-nsfw-uncensored-lora/MOSS-Image-NSFW-Uncensored-LoRA-Alternative-1750-F16.gguf"
+  ],
+  "file_count": 2,
+  "size_bytes": 148731072,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch3"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "upstream": "axiomofmind/Moss-image-nsfw-uncensored-lora-GGUF"
+}

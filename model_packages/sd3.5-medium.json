@@ -1,7 +1,8 @@
 {
   "id": "sd3.5-medium",
   "name": "Stable Diffusion 3.5 Medium",
-  "family": "sd3",
+  "family": "sd3.5-medium",
+  "kind": "image",
   "description": "SD3.5 Medium all-in-one（CLIP + T5 已打包在单文件内）",
   "aliases": [
     "sd35-medium",
@@ -10,7 +11,18 @@
   "tags": [
     "sd3.5"
   ],
+  "files": [
+    "sd/sd3.5-medium/sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors"
+  ],
+  "file_count": 1,
+  "size_bytes": 11638004202,
+  "uncensored": false,
+  "source": {
+    "modelscope": "PassByYou888/sd-models",
+    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
+  },
   "model": "sd/sd3.5-medium/sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors",
+  "upstream": "stabilityai/stable-diffusion-3.5-medium",
   "defaults": {
     "scheduler": "discrete",
     "cfg_scale": 4.5,
@@ -19,10 +31,5 @@
     "steps": 28,
     "width": 1024,
     "height": 1024
-  },
-  "upstream": "stabilityai/stable-diffusion-3.5-medium",
-  "source": {
-    "modelscope": "PassByYou888/sd-models",
-    "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）"
   }
 }

@@ -1,0 +1,30 @@
+{
+  "id": "chroma1-radiance",
+  "name": "chroma1-radiance",
+  "family": "chroma1-radiance",
+  "kind": "image",
+  "description": "【脱敏模型】图像生成/编辑 · Chroma1-Radiance v0.4 GGUF Q8_0（3 个文件，19.10 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "uncensored"
+  ],
+  "files": [
+    "chroma/chroma1-radiance-v0.4/Chroma1-Radiance-v0.4-Q8_0.gguf",
+    "shared/ae.safetensors",
+    "shared/t5xxl_fp16.safetensors"
+  ],
+  "file_count": 3,
+  "size_bytes": 20509747364,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "chroma/chroma1-radiance-v0.4/Chroma1-Radiance-v0.4-Q8_0.gguf",
+  "vae": "shared/ae.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "upstream": "silveroxides/Chroma1-Radiance-GGUF"
+}

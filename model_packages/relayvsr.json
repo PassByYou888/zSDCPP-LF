@@ -1,0 +1,29 @@
+{
+  "id": "relayvsr",
+  "name": "relayvsr",
+  "family": "relayvsr",
+  "kind": "upscaler",
+  "description": "超分/放大 · RelayVSR x2 diffusion 模型（int8_convrot）（4 个文件，9.86 GiB）",
+  "aliases": [],
+  "tags": [
+    "upscaler"
+  ],
+  "files": [
+    "upscalers/relayvsr/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+    "upscalers/relayvsr/relayvsr_x4_int8_convrot.safetensors",
+    "upscalers/relayvsr/relayvsr_flash_vae_x2_fp32.safetensors",
+    "upscalers/relayvsr/relayvsr_flash_vae_x4_fp32.safetensors"
+  ],
+  "file_count": 4,
+  "size_bytes": 10582994448,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch2"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "upscalers/relayvsr/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+  "vae": "upscalers/relayvsr/relayvsr_flash_vae_x2_fp32.safetensors",
+  "upstream": "Comfy-Org/RelayVSR"
+}

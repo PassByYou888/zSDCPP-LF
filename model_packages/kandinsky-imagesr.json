@@ -1,0 +1,27 @@
+{
+  "id": "kandinsky-imagesr",
+  "name": "kandinsky-imagesr",
+  "family": "kandinsky-imagesr",
+  "kind": "upscaler",
+  "description": "超分/放大 · Kandinsky ImageSR 2.0 transformer（2 个文件，7.54 GiB）",
+  "aliases": [],
+  "tags": [
+    "upscaler"
+  ],
+  "files": [
+    "upscalers/kandinsky_imagesr/kandinsky_imagesr_transformer.safetensors",
+    "upscalers/kandinsky_imagesr/kandinsky_imagesr_vae.safetensors"
+  ],
+  "file_count": 2,
+  "size_bytes": 8097598126,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "upscalers/kandinsky_imagesr/kandinsky_imagesr_transformer.safetensors",
+  "vae": "upscalers/kandinsky_imagesr/kandinsky_imagesr_vae.safetensors",
+  "upstream": "kandinskylab/Kandinsky-ImageSR-2.0"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "flux2-dev",
+  "name": "flux2-dev",
+  "family": "flux2-dev",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.2-dev GGUF Q4_K_M（3 个文件，32.37 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "flux"
+  ],
+  "files": [
+    "flux2/flux2-dev/flux2-dev-Q4_K_M.gguf",
+    "flux2/flux2-dev/mistral-small-3.2-24b-Q4_K_M.gguf",
+    "shared/flux2-vae.safetensors"
+  ],
+  "file_count": 3,
+  "size_bytes": 34752548700,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "flux2/flux2-dev/flux2-dev-Q4_K_M.gguf",
+  "llm": "flux2/flux2-dev/mistral-small-3.2-24b-Q4_K_M.gguf",
+  "vae": "shared/flux2-vae.safetensors",
+  "upstream": "city96/FLUX.2-dev-gguf"
+}

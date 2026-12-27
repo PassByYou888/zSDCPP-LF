@@ -1,0 +1,29 @@
+{
+  "id": "z-image",
+  "name": "z-image",
+  "family": "z-image",
+  "kind": "image",
+  "description": "图像生成/编辑 · Z-Image base GGUF Q4_K_M（3 个文件，7.88 GiB）",
+  "aliases": [],
+  "tags": [
+    "image"
+  ],
+  "files": [
+    "z-image/z-image/z-image-Q4_K_M.gguf",
+    "shared/ae.safetensors",
+    "shared/qwen3-4b-instruct-2507-Q8_0.gguf"
+  ],
+  "file_count": 3,
+  "size_bytes": 8465825124,
+  "uncensored": false,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "z-image/z-image/z-image-Q4_K_M.gguf",
+  "vae": "shared/ae.safetensors",
+  "llm": "shared/qwen3-4b-instruct-2507-Q8_0.gguf",
+  "upstream": "unsloth/Z-Image-GGUF"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "qwen-image-2.1-chatrlabs-omni",
+  "name": "qwen-image-2.1-chatrlabs-omni",
+  "family": "qwen-image-2.1-chatrlabs-omni",
+  "kind": "image",
+  "description": "【脱敏模型】图像生成/编辑 · ChatR Labs Qwen-Image-2.1 Uncensored Omni GGUF Q4_K_M；标签 uncensored；支持文生图与图像编辑；复…（3 个文件，9.48 GiB）",
+  "aliases": [],
+  "tags": [
+    "image",
+    "qwen-image",
+    "uncensored"
+  ],
+  "files": [
+    "image/qwen-image-2.1/chatrlabs-omni-uc/qwen-image-2.1-step90000-Q4_K_M.gguf",
+    "shared/qwen_image_2.1_vae_bf16.safetensors",
+    "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf"
+  ],
+  "file_count": 3,
+  "size_bytes": 10177641528,
+  "uncensored": true,
+  "source": {
+    "modelscope": [
+      "PassByYou888/sd-models-batch3",
+      "PassByYou888/sd-models-batch2",
+      "PassByYou888/sd-models"
+    ],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）；scripts/download_models.py 按 files 列表断点续传并校验 SHA-256"
+  },
+  "diffusion_model": "image/qwen-image-2.1/chatrlabs-omni-uc/qwen-image-2.1-step90000-Q4_K_M.gguf",
+  "vae": "shared/qwen_image_2.1_vae_bf16.safetensors",
+  "llm": "shared/qwen3-vl-8b-instruct-Q4_K_M.gguf",
+  "upstream": "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized"
+}
