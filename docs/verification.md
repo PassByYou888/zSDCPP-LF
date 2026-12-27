@@ -63,3 +63,5 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp-agenthub.ps1 -Backend 
 - 下载验证（安装版）：静默安装 `zSDStudio-Setup-2.1.2-CPU.exe` 到临时目录，核验内嵌 Python 3.14.7、`python\python.exe` 与 70 个 `model_packages` 就位；用安装版 `python.exe scripts\download_models.py --dest <empty> --models esrgan --source modelscope` 实测 2 个文件下载并 SHA-256 通过（6 s）。
 - 打包修复：修正 `build_installer.ps1` 在 stage 中未先创建 `python` 目录导致内嵌 Python 被错拷为单文件的问题，并加入 `python\python.exe` 存在性硬校验；三套 2.1.2 Setup 重新生成（CPU / Vulkan / CUDA，大小与 SHA-256 见发布附件说明），均含 70 个模型描述且不含权重；CPU Setup 静默复装验证 `python\python.exe` 与 70 个包目录就位。
 - Studio 自动演示（2026-12-28 03:31，CUDA，1 worker，模型根只含 sd-turbo）：模型中心显示 `models_count=70`，sd-turbo 就绪、其余显示「未下载」且「下载 / 补全模型」按钮可见；两条任务完成（12469 ms / 15907 ms）；后期编辑 film 导出 538,538 B；主窗 / 任务队列 / 模型中心 / 后期编辑截图已同步 `docs\screenshots\`。
+
+- 2.1.2 最新截图（主工作台 / 任务队列 / 模型中心 / 后期编辑 / 后期成片）已同步到 `docs/screenshots/`，并已推送 zpascal.net 图库；GitHub 与 Gitee 的 `main` 分支均可读取对应截图文件。

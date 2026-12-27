@@ -35,7 +35,7 @@
 
 ## 验证截图
 
-`docs/screenshots/zSDStudio_main.png`、`zSDStudio_jobs.png`、`zSDStudio_models.png`、`zSDStudio_editor.png`、`gpu_edit_film.png`（`--auto` 自检生成，`PrintWindow` 仅截目标窗体自身内容）。截图中的演示目录为通用路径，不含用户名与本机私有路径。
+`docs/screenshots/zSDStudio_main.png`、`zSDStudio_jobs.png`、`zSDStudio_models.png`、`zSDStudio_editor.png`、`zSDStudio_edit_film.png`（`--auto` 自检生成，`PrintWindow` 仅截目标窗体自身内容）。截图中的演示目录为通用路径，不含用户名与本机私有路径。
 
 ## 2.1 更新（三后端与 Windows 三套 Setup）
 
