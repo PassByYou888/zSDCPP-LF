@@ -3,12 +3,12 @@
 # embedded Python model downloader, and contains ZERO model weights.
 #
 # Usage:
-#   pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.1
+#   pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.2
 #   pwsh -File scripts\build_installer.ps1 -Variant vulkan
 param(
     [ValidateSet('cpu', 'vulkan', 'cuda', 'all')]
     [string]$Variant = 'all',
-    [string]$Version = '2.1.1',
+    [string]$Version = '2.1.2',
     [string]$OutputDir = '',
     [string]$Iscc = '',
     [string]$PythonSource = $env:ZSDCPP_PYTHON_SOURCE,
@@ -108,7 +108,13 @@ foreach ($v in $Variants) {
     Copy-Item -LiteralPath (Join-Path $Repo 'scripts\download_models.py') -Destination (Join-Path $Stage 'scripts\download_models.py') -Force
     Copy-Item -LiteralPath (Join-Path $Repo 'scripts\model_files.json') -Destination (Join-Path $Stage 'scripts\model_files.json') -Force
     Copy-Item -LiteralPath (Join-Path $Repo 'scripts\download_models.py') -Destination (Join-Path $Stage 'download_models.py') -Force
-    Copy-Item -Path (Join-Path $PyDir '*') -Destination (Join-Path $Stage 'python') -Recurse -Force
+    New-Item -ItemType Directory -Path (Join-Path $Stage 'python') -Force | Out-Null
+    Get-ChildItem -LiteralPath $PyDir -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $Stage 'python') -Recurse -Force
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Stage 'python\python.exe') -PathType Leaf)) {
+        throw 'embedded python runtime was not staged correctly (python\python.exe missing)'
+    }
 
     # Assets (AI-generated wallpapers + brand icon), docs.
     Copy-Item -Path (Join-Path $Repo 'assets\*') -Destination (Join-Path $Stage 'assets') -Recurse -Force
