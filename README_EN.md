@@ -20,7 +20,7 @@
 
 The inference service and passthrough layer are implemented in C++; the desktop tool, CLI, MCP gateway and client library are implemented in Pascal (Lazarus/FPC). Capabilities are exposed through LingoFuse IPC, the `zsd.exe` CLI and standard MCP. See the [LingoFuse](https://github.com/PassByYou888/LingoFuse) repository for the current language matrix; verified boundary for this repository is Windows x64 (MSVC 2022 + FPC 3.2.2 + Lazarus), Linux is untested.
 
-Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.0` as `zSDStudio-Setup-2.1.0-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
+Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.1` as `zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
 
 ## Quick start
 

@@ -2,15 +2,15 @@
 
 zSD Studio 提供三套 Windows x64 安装程序（Inno Setup 7，按用户安装，默认无需管理员权限）：
 
-- `zSDStudio-Setup-2.1.0-CPU.exe`：任意 Windows 10/11 x64；随包 stable-diffusion.cpp CPU 基线 + ggml CPU 变体；最通用，没有独立显卡也能用。
-- `zSDStudio-Setup-2.1.0-Vulkan.exe`：支持 Vulkan 的显卡（NVIDIA / AMD / Intel）；在 CPU 基线之上带 `ggml-vulkan.dll` + `vulkan-1.dll`；需要显卡驱动提供 Vulkan，探测不到设备时可回落 CPU。
-- `zSDStudio-Setup-2.1.0-CUDA.exe`：NVIDIA 显卡（Pascal 及以上）；在 CPU 基线之上带 `ggml-cuda.dll` + CUDA 12 运行库 DLL；不需要安装 CUDA Toolkit，但需要较新的 NVIDIA 驱动，探测不到设备时可回落 CPU。
+- `zSDStudio-Setup-2.1.1-CPU.exe`：任意 Windows 10/11 x64；随包 stable-diffusion.cpp CPU 基线 + ggml CPU 变体；最通用，没有独立显卡也能用。
+- `zSDStudio-Setup-2.1.1-Vulkan.exe`：支持 Vulkan 的显卡（NVIDIA / AMD / Intel）；在 CPU 基线之上带 `ggml-vulkan.dll` + `vulkan-1.dll`；需要显卡驱动提供 Vulkan，探测不到设备时可回落 CPU。
+- `zSDStudio-Setup-2.1.1-CUDA.exe`：NVIDIA 显卡（Pascal 及以上）；在 CPU 基线之上带 `ggml-cuda.dll` + CUDA 12 运行库 DLL；不需要安装 CUDA Toolkit，但需要较新的 NVIDIA 驱动，探测不到设备时可回落 CPU。
 
 三套安装包都**不包含任何模型权重**，只带软件、推理运行时和模型下载工具。
 
 ## 1. 安装
 
-1. 下载并运行对应变体的 `zSDStudio-Setup-2.1.0-<CPU|Vulkan|CUDA>.exe`。
+1. 下载并运行对应变体的 `zSDStudio-Setup-2.1.1-<CPU|Vulkan|CUDA>.exe`。
 2. 按向导接受默认安装目录（按用户安装时为 `%LOCALAPPDATA%\Programs\zSD Studio`）或自行选择。
 3. 安装完成后可从开始菜单或桌面快捷方式启动 `zSD Studio`。
 4. 同一台机器切换变体时，直接运行另一套安装程序覆盖安装即可；`models` 目录不会被卸载或删除。
@@ -102,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -What all
 
 # 2) 生成内嵌 Python 与安装包
 pwsh -File scripts\make_embedded_python.ps1 -Source <Python 目录> -Dest deploy\python
-pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.0
+pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.1
 ```
 
-产物位于 `dist\`：`zSDStudio-Setup-2.1.0-CPU.exe`、`zSDStudio-Setup-2.1.0-Vulkan.exe`、`zSDStudio-Setup-2.1.0-CUDA.exe`。打包脚本会对每个 stage 做硬性检查：不得包含 `.safetensors / .gguf / .ckpt / .pt / .pth / .onnx / .bin` 或 `models\` 路径下的任何权重文件。
+产物位于 `dist\`：`zSDStudio-Setup-2.1.1-CPU.exe`、`zSDStudio-Setup-2.1.1-Vulkan.exe`、`zSDStudio-Setup-2.1.1-CUDA.exe`。打包脚本会对每个 stage 做硬性检查：不得包含 `.safetensors / .gguf / .ckpt / .pt / .pth / .onnx / .bin` 或 `models\` 路径下的任何权重文件。

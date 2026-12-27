@@ -1,7 +1,7 @@
 ; zSD Studio 2.1 - Windows installer (Inno Setup 7, per-user install, no admin required).
 ; Build with scripts\build_installer.ps1 (stages CPU / Vulkan / CUDA runtime separately).
 ; Usage:
-;   ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DMyAppVersion=2.1.0 /DVariantName=CPU installer\zSDStudio.iss
+;   ISCC.exe /DStageDir=<stage> /DOutputDir=<out> /DMyAppVersion=2.1.1 /DVariantName=CPU installer\zSDStudio.iss
 #ifndef StageDir
   #define StageDir "..\dist\stage-cpu"
 #endif
@@ -9,7 +9,7 @@
   #define OutputDir "..\dist"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "2.1.0"
+  #define MyAppVersion "2.1.1"
 #endif
 #ifndef VariantName
   #define VariantName "CPU"

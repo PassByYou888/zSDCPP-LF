@@ -42,7 +42,7 @@
 无需鉴权。返回服务版本、API 版本、队列统计、worker 池状态与后端：
 
 ```json
-{"ok":true,"service":"zSDStudio","version":"2.1.0","api_version":"1.0.0",
+{"ok":true,"service":"zSDStudio","version":"2.1.1","api_version":"1.0.0",
  "address":"http://127.0.0.1:8795","auth":false,
  "queue":{"total":0,"queued":0,"running":0,"done":0,"failed":0,"cancelled":0},
  "workers":{"total":2,"ready":2,"connected":2,"busy":0},"backend":"cuda","requests":1}
@@ -184,6 +184,7 @@ curl -sS -X POST http://127.0.0.1:8795/v1/shutdown -H "Authorization: Bearer cha
 - 无界面后台启动 `zSDStudio.exe --api-only --backend=cuda --workers=1`，`GET /health` 正常；带 `--api-token` 时未鉴权访问 `/v1/jobs` 返回 `401`。
 - 异步提交返回 `202`；`n=2` 单任务生成 2 张 PNG（512×512），`GET /v1/jobs/{id}?include_data=1` 返回两张图的 base64，`GET /v1/jobs/{id}/images/1` 返回 `image/png` 二进制。
 - 回调通知：本地回调服务收到 `job.completed`，`Authorization: Bearer cb-secret` 正确，`job.images[0].base64` 为有效 PNG base64，任务快照 `callback.status=sent`、`attempts=1`、`http_status=200`。
+- 回调失败重试：回调端前两次返回 `500`、第三次返回 `200` 时，任务快照 `callback.status=sent`、`attempts=3`、`http_status=200`、`done=true`；回调端始终返回 `500` 时，尝试 3 次后记为 `callback.status=failed`、`attempts=3`、`http_status=500`、`done=true`，不再重试。
 - 等待型：`POST /v1/jobs` 带 `wait:true, timeout_seconds=60` 返回 `200` 与完成结果；`GET /wait?timeout_seconds=1` 对运行中任务返回 `202` 与当前状态，长等待返回 `200`。
 - 队列与取消：worker=1 时第二个任务排队，`POST /cancel` 取消排队任务返回 `200`。
 - CLI：`zsd.exe api-health / api-gen --wait --out-dir / api-status / api-wait / api-image / api-shutdown` 全链路实测通过；`api-shutdown` 后 Studio 与 worker 进程退出、端口释放。

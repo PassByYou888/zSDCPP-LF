@@ -3,12 +3,12 @@
 # embedded Python model downloader, and contains ZERO model weights.
 #
 # Usage:
-#   pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.0
+#   pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.1
 #   pwsh -File scripts\build_installer.ps1 -Variant vulkan
 param(
     [ValidateSet('cpu', 'vulkan', 'cuda', 'all')]
     [string]$Variant = 'all',
-    [string]$Version = '2.1.0',
+    [string]$Version = '2.1.1',
     [string]$OutputDir = '',
     [string]$Iscc = '',
     [string]$PythonSource = $env:ZSDCPP_PYTHON_SOURCE,

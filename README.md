@@ -26,7 +26,7 @@
 - GitHub Releases：<https://github.com/PassByYou888/zSDCPP-LF/releases>
 - Gitee Releases：<https://gitee.com/passbyyou888/zSDCPP-LF/releases>
 
-仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.0` 生成（`zSDStudio-Setup-2.1.0-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
+仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成（`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
 
 ## 快速开始
 
