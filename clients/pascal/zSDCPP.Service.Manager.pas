@@ -301,6 +301,62 @@ begin
     Note := 'zsd_lf_service.exe not found under ' + root + '; looked for:' + #13#10 + tried;
 end;
 
+{ Stage every catalog descriptor (model_packages\*.json) under
+  <ModelsRoot>\_zsd_packages\<id>\zsd_model.json before the service starts, so the
+  model center lists the full catalog (downloaded or not) and can offer download. }
+function ZSDSeedModelCatalog(const ModelsRoot, ExePath: string): Integer;
+var
+  cands: array of string;
+  n, i: Integer;
+  sr: TSearchRec;
+  srcDir, src, pid, dstDir, dst, envDir, exeDir: string;
+
+  procedure AddDir(const D: string);
+  begin
+    if (D = '') or (not DirectoryExists(D)) then Exit;
+    Inc(n);
+    if n > Length(cands) then SetLength(cands, n + 8);
+    cands[n - 1] := D;
+  end;
+
+begin
+  Result := 0;
+  if (ModelsRoot = '') or (not DirectoryExists(ModelsRoot)) then Exit;
+  n := 0;
+  SetLength(cands, 0);
+  envDir := Trim(EnvVarValue('ZSDCPP_PACKAGE_DIR'));
+  AddDir(envDir);
+  exeDir := '';
+  if ExePath <> '' then exeDir := ExtractFileDir(ExePath);
+  if exeDir <> '' then
+    begin
+      AddDir(JoinPath(exeDir, 'model_packages'));
+      AddDir(JoinPath(ExtractFileDir(exeDir), 'model_packages'));
+      AddDir(JoinPath(ExtractFileDir(ExtractFileDir(exeDir)), 'model_packages'));
+    end;
+  AddDir(JoinPath(ModelsRoot, 'model_packages'));
+  AddDir(JoinPath(GetCurrentDir, 'model_packages'));
+  for i := 0 to n - 1 do
+    begin
+      srcDir := cands[i];
+      if FindFirst(JoinPath(srcDir, '*.json'), faAnyFile, sr) = 0 then
+        try
+          repeat
+            if (sr.Name = '.') or (sr.Name = '..') or ((sr.Attr and faDirectory) <> 0) then Continue;
+            src := JoinPath(srcDir, sr.Name);
+            pid := ChangeFileExt(sr.Name, '');
+            dstDir := JoinPath(JoinPath(ModelsRoot, '_zsd_packages'), pid);
+            dst := JoinPath(dstDir, 'zsd_model.json');
+            if FileExists(dst) and (FileAge(dst) = FileAge(src)) then Continue;
+            ForceDirectories(dstDir);
+            if CopyFile(PChar(src), PChar(dst), False) then Inc(Result);
+          until FindNext(sr) <> 0;
+        finally
+          SysUtils.FindClose(sr);
+        end;
+    end;
+end;
+
 function ZSDFindModelsRoot(const RootDir: string): string;
 var
   root, env: string;
@@ -618,14 +674,23 @@ begin
       Trace('ensure failed: exe not found');
       Exit(False);
     end;
-  if (FCfg.ModelsRoot = '') or (not DirectoryExists(FCfg.ModelsRoot)) then
+  if FCfg.ModelsRoot = '' then
     begin
-      Msg := 'models root not found: ' + FCfg.ModelsRoot +
-        #13#10 + '  run scripts\download_models.py --dest <models_root> --models sd-turbo or set ZSDCPP_MODELS (the service finds <root>\_zsd_packages\*\zsd_model.json)';
+      Msg := 'models root not configured (set ZSDCPP_MODELS or use --models)';
       FLastMessage := Msg;
-      Trace('ensure failed: models root missing');
+      Trace('ensure failed: models root empty');
       Exit(False);
     end;
+  if not DirectoryExists(FCfg.ModelsRoot) then
+    if not ForceDirectories(FCfg.ModelsRoot) then
+      begin
+        Msg := 'models root not found and cannot be created: ' + FCfg.ModelsRoot;
+        FLastMessage := Msg;
+        Trace('ensure failed: models root missing');
+        Exit(False);
+      end;
+  // Make the full catalog visible even when no model weights are downloaded yet.
+  ZSDSeedModelCatalog(FCfg.ModelsRoot, FCfg.ExePath);
 
   // 3. Launch and wait until the App publishes the info API.
   if not StartProcess then

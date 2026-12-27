@@ -68,6 +68,15 @@
 #include <string>
 #include <thread>
 #include <vector>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
@@ -82,7 +91,7 @@ namespace fs = std::filesystem;
 constexpr const char* kServiceName = "ZSD";
 constexpr const char* kServiceDesc = "ZSD-LF stable-diffusion.cpp passthrough service";
 constexpr const char* kDefaultEndpoint = "ipc:zsd";
-constexpr const char* kServiceVersion = "0.2.0";
+constexpr const char* kServiceVersion = "0.3.0";
 constexpr int kProtocolVersion = 1;
 constexpr const char* kSdRevisionId = "9496c7b";
 std::string sd_version_text();  // defined next to the API callbacks
@@ -472,6 +481,8 @@ struct ModelEntry {
     fs::path taesd_path;
     std::string model_args;
     std::string params_backend;
+    std::string kind;              // image / video / upscaler / lora / component / taesd
+    std::vector<fs::path> required_files;  // catalog "files" list (own weights + shared deps)
     json ctx_options = json::object();     // extra passthrough context options
     json defaults = json::object();        // width/height/steps/cfg_scale/sampler/scheduler/clip_skip/flow_shift
     bool is_default = false;
@@ -501,6 +512,35 @@ int64_t file_size_or_zero(const fs::path& p) {
     return static_cast<int64_t>(fs::file_size(p, ec));
 }
 
+bool entry_installed(const ModelEntry& e) {
+    if (!e.required_files.empty()) {
+        for (const auto& p : e.required_files)
+            if (!fs::is_regular_file(p)) return false;
+        return true;
+    }
+    if (!e.has_any_model()) return false;
+    const fs::path main = e.model_path.empty() ? e.diffusion_model_path : e.model_path;
+    if (!fs::is_regular_file(main)) return false;
+    for (const fs::path* p : {&e.vae_path, &e.clip_l_path, &e.clip_g_path, &e.t5xxl_path,
+                              &e.llm_path, &e.llm_vision_path, &e.clip_vision_path, &e.taesd_path})
+        if (!p->empty() && !fs::is_regular_file(*p)) return false;
+    return true;
+}
+
+int64_t entry_present_bytes(const ModelEntry& e) {
+    int64_t n = 0;
+    if (!e.required_files.empty()) {
+        for (const auto& p : e.required_files) n += file_size_or_zero(p);
+        return n;
+    }
+    n += file_size_or_zero(e.model_path) + file_size_or_zero(e.diffusion_model_path) +
+         file_size_or_zero(e.vae_path) + file_size_or_zero(e.clip_l_path) +
+         file_size_or_zero(e.clip_g_path) + file_size_or_zero(e.t5xxl_path) +
+         file_size_or_zero(e.llm_path) + file_size_or_zero(e.llm_vision_path) +
+         file_size_or_zero(e.clip_vision_path) + file_size_or_zero(e.taesd_path);
+    return n;
+}
+
 std::string str_field(const json& j, const char* key) {
     if (j.contains(key) && j[key].is_string()) return j[key].get<std::string>();
     return std::string();
@@ -523,6 +563,13 @@ std::shared_ptr<ModelEntry> parse_package(const fs::path& dir, const fs::path& j
     e->description = str_field(j, "description");
     e->model_args = str_field(j, "model_args");
     e->params_backend = str_field(j, "params_backend");
+    e->kind = str_field(j, "kind");
+    if (j.contains("files") && j["files"].is_array()) {
+        for (const auto& f : j["files"]) {
+            if (f.is_string() && !f.get<std::string>().empty())
+                e->required_files.push_back(resolve_rel(dir, f.get<std::string>(), &g_models_root));
+        }
+    }
     if (j.contains("aliases") && j["aliases"].is_array())
         for (const auto& a : j["aliases"]) if (a.is_string()) e->aliases.push_back(a.get<std::string>());
     if (j.contains("tags") && j["tags"].is_array())
@@ -548,11 +595,10 @@ std::shared_ptr<ModelEntry> parse_package(const fs::path& dir, const fs::path& j
                       file_size_or_zero(e->clip_g_path) + file_size_or_zero(e->t5xxl_path) +
                       file_size_or_zero(e->llm_path) + file_size_or_zero(e->llm_vision_path) +
                       file_size_or_zero(e->clip_vision_path) + file_size_or_zero(e->taesd_path);
-    if (!e->has_any_model()) throw std::runtime_error("descriptor has neither model nor diffusion_model");
-    if (!fs::is_regular_file(e->model_path.empty() ? e->diffusion_model_path : e->model_path)) {
-        throw std::runtime_error("model file not found: " +
-                                 (e->model_path.empty() ? e->diffusion_model_path : e->model_path).string());
-    }
+    // Catalog descriptors are listed even when their weights have not been
+    // downloaded yet (installed=false); generation checks existence at call time.
+    if (!e->has_any_model() && e->required_files.empty())
+        throw std::runtime_error("descriptor has neither model/diffusion_model nor files");
     return e;
 }
 
@@ -564,8 +610,12 @@ void add_entry(const std::shared_ptr<ModelEntry>& e) {
 
 void scan_models() {
     std::error_code ec;
-    if (!fs::exists(g_models_root, ec) || !fs::is_directory(g_models_root, ec))
-        throw std::runtime_error("models root does not exist: " + g_models_root.string());
+    if (!fs::exists(g_models_root, ec)) {
+        fs::create_directories(g_models_root, ec);
+        if (ec) throw std::runtime_error("models root does not exist and cannot be created: " + g_models_root.string());
+    }
+    if (!fs::is_directory(g_models_root, ec))
+        throw std::runtime_error("models root is not a directory: " + g_models_root.string());
 
     // Package descriptors are looked up in <root>/_zsd_packages/<id>/zsd_model.json
     // (shared-model layout, relative component paths resolve against <root>) and in
@@ -589,6 +639,7 @@ void scan_models() {
         try {
             const int64_t t0 = now_ms();
             auto e = parse_package(dir, dir / "zsd_model.json");
+            if (g_by_name.count(e->id)) continue;
             add_entry(e);
             std::cout << "[zsd.service] model " << e->id << " family="
                       << (e->family.empty() ? "unknown" : e->family) << " dir=" << dir.string()
@@ -596,6 +647,58 @@ void scan_models() {
         } catch (const std::exception& ex) {
             std::cerr << "[zsd.service] skip package " << dir.filename().string() << ": " << ex.what()
                       << std::endl;
+        }
+    }
+
+    // Full catalog descriptors (model_packages/*.json) shipped next to the app /
+    // service executable or pointed to by ZSDCPP_PACKAGE_DIR. They are listed even
+    // when the weights are not downloaded yet so the UI can offer one-click download.
+    std::vector<fs::path> catalog_dirs;
+    const char* env_catalog = std::getenv("ZSDCPP_PACKAGE_DIR");
+    if (env_catalog && env_catalog[0]) catalog_dirs.push_back(fs::path(env_catalog));
+    std::vector<fs::path> roots;
+    roots.push_back(fs::current_path(ec));
+#ifdef _WIN32
+    {
+        wchar_t buf[4096];
+        DWORD n = GetModuleFileNameW(nullptr, buf, 4096);
+        if (n > 0 && n < 4096) roots.push_back(fs::path(buf).parent_path());
+    }
+#endif
+    for (const auto& r : roots) {
+        if (r.empty()) continue;
+        catalog_dirs.push_back(r / "model_packages");
+        catalog_dirs.push_back(r.parent_path() / "model_packages");
+        catalog_dirs.push_back(r.parent_path().parent_path() / "model_packages");
+    }
+    std::set<fs::path> seen_catalog;
+    for (const auto& cdir : catalog_dirs) {
+        std::error_code cec;
+        fs::path canon = fs::weakly_canonical(cdir, cec);
+        if (canon.empty()) canon = cdir;
+        if (!seen_catalog.insert(canon).second) continue;
+        if (!fs::is_directory(cdir, cec)) continue;
+        std::vector<fs::path> jsons;
+        for (const auto& de : fs::directory_iterator(cdir, cec)) {
+            if (!de.is_regular_file()) continue;
+            std::string ext = de.path().extension().string();
+            for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (ext == ".json") jsons.push_back(de.path());
+        }
+        std::sort(jsons.begin(), jsons.end());
+        for (const auto& jf : jsons) {
+            try {
+                auto e = parse_package(jf.parent_path(), jf);
+                if (g_by_name.count(e->id)) continue;
+                add_entry(e);
+                std::cout << "[zsd.service] catalog " << e->id << " kind="
+                          << (e->kind.empty() ? "image" : e->kind)
+                          << " files=" << e->required_files.size()
+                          << " installed=" << (entry_installed(*e) ? "yes" : "no") << std::endl;
+            } catch (const std::exception& ex) {
+                std::cerr << "[zsd.service] skip catalog " << jf.filename().string() << ": "
+                          << ex.what() << std::endl;
+            }
         }
     }
 
@@ -957,6 +1060,19 @@ struct gen_setup {
 gen_setup build_setup(const json& p, bool default_img2img) {
     gen_setup s;
     s.entry = resolve_model(get_str(p, "model"));
+    if (s.entry->kind == "component" || s.entry->kind == "taesd" || s.entry->kind == "lora" ||
+        s.entry->kind == "video" || s.entry->kind == "upscaler") {
+        throw ApiError("model_not_generatable",
+                       "model " + s.entry->id + " is a catalog entry (kind=" + s.entry->kind +
+                           "), not a text-to-image model; choose an image generation package");
+    }
+    if (!s.entry->has_any_model())
+        throw ApiError("model_not_generatable", "model " + s.entry->id + " has no runnable model file");
+    if (!entry_installed(*s.entry))
+        throw ApiError("model_not_downloaded",
+                       "model files are not downloaded: " + s.entry->id +
+                           " — open zSDStudio Model Center or run scripts/download_models.py --models " +
+                           s.entry->id + " --source modelscope");
     s.prompt = get_str(p, "prompt");
     if (s.prompt.empty() && !p.contains("options"))
         throw ApiError("invalid_request", "missing string field: prompt (or pass prompt via options)");
@@ -1236,9 +1352,13 @@ json handle_list_models() {
         m["tags"] = tags;
         m["default"] = e->is_default;
         m["loaded"] = (active == e->id);
+        m["installed"] = entry_installed(*e);
+        m["runnable"] = e->has_any_model();
+        m["kind"] = e->kind.empty() ? std::string("image") : e->kind;
+        m["files_total"] = e->required_files.size();
         m["defaults"] = e->defaults;
         m["components"] = comps;
-        m["approx_bytes"] = e->approx_bytes;
+        m["approx_bytes"] = entry_present_bytes(*e);
         m["path"] = e->dir.empty() ? (e->model_path.empty() ? e->diffusion_model_path.string()
                                                               : e->model_path.string())
                                    : e->dir.string();
@@ -1273,7 +1393,11 @@ json handle_info() {
     data["available_backends"] = avail;
     data["devices"] = list_devices_text();
     data["threads"] = g_threads;
-    data["models_loaded"] = g_models.size();
+    size_t installed_count = 0;
+    for (const auto& e : g_models) if (entry_installed(*e)) ++installed_count;
+    data["models_loaded"] = g_models.size();   // catalog entries (downloaded or not)
+    data["models_installed"] = installed_count;
+    data["models_catalog"] = g_models.size();
     data["active_model"] = g_active_model;
     data["models_root"] = g_models_root.string();
     data["output_dir"] = g_output_dir.string();

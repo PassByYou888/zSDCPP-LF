@@ -88,6 +88,8 @@ type
     Tags: TZSDStringArray;
     IsDefault: Boolean;
     Loaded: Boolean;
+    Installed: Boolean;
+    Kind: TPascalString;
     DefaultWidth: Integer;
     DefaultHeight: Integer;
     DefaultSteps: Integer;
@@ -263,6 +265,10 @@ begin
     Result := Result + ' [' + Family + ']';
   if IsDefault then
     Result := Result + ' (default)';
+  if Installed then
+    Result := Result + '  ready'
+  else
+    Result := Result + '  not-downloaded';
   if Loaded then
     Result := Result + '  loaded'
   else

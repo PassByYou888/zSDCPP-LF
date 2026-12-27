@@ -344,6 +344,8 @@ begin
       Result.Models[i].Tags := ZSDGetStrArray(item, 'tags');
       Result.Models[i].IsDefault := ZSDGetB(item, 'default', False);
       Result.Models[i].Loaded := ZSDGetB(item, 'loaded', False);
+      Result.Models[i].Installed := ZSDGetB(item, 'installed', False);
+      Result.Models[i].Kind := ZSDGetS(item, 'kind', 'image');
       Result.Models[i].ApproxBytes := ZSDGetI64(item, 'approx_bytes', 0);
       Result.Models[i].Path_ := ZSDGetS(item, 'path');
       defs := ZSDObj(item, 'defaults');
