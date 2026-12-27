@@ -57,9 +57,9 @@ object zSDStudioForm: TzSDStudioForm
       ParentFont = False
     end
     object lblSvcState: TLabel
-      Left = 850
+      Left = 800
       Top = 24
-      Width = 438
+      Width = 360
       Height = 26
       Anchors = [akTop, akRight]
       Alignment = taRightJustify
@@ -79,6 +79,16 @@ object zSDStudioForm: TzSDStudioForm
       Caption = '刷新状态'
       TabOrder = 0
       OnClick = btnRefreshAllClick
+    end
+    object btnThemeToggle: TButton
+      Left = 1172
+      Top = 18
+      Width = 126
+      Height = 40
+      Anchors = [akTop, akRight]
+      Caption = '深色主题'
+      TabOrder = 1
+      OnClick = btnThemeToggleClick
     end
   end
   object pnlSide: TPanel

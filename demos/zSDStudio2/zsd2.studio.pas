@@ -10,7 +10,7 @@ unit zsd2.studio;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls, ComCtrls, Grids, Math,
+  Classes, SysUtils, IniFiles, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls, ComCtrls, Grids, Math,
   Windows,
   Z.Core, Z.PascalStrings, Z.UPascalStrings,
   ZSDCPP.Types, ZSDCPP.Client, ZSDCPP.Service.Manager,
@@ -25,6 +25,7 @@ type
     lblSub: TLabel;
     lblSvcState: TLabel;
     btnRefreshAll: TButton;
+    btnThemeToggle: TButton;
     pnlSide: TPanel;
     lblNavTitle: TLabel;
     btnNavCreate: TButton;
@@ -129,6 +130,7 @@ type
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure btnNavClick(Sender: TObject);
     procedure btnRefreshAllClick(Sender: TObject);
+  procedure btnThemeToggleClick(Sender: TObject);
     procedure comboModelChange(Sender: TObject);
     procedure btnModelMgrClick(Sender: TObject);
     procedure btnOutDirClick(Sender: TObject);
@@ -169,6 +171,7 @@ type
     FPoolWorkers: Integer;
     FBackend: string;
     FAuto: Boolean;
+  FThemeIni: string;
     FAutoStage: Integer;
     FAutoSeed: Int64;
     FAutoPrompt: string;
@@ -270,6 +273,18 @@ begin
   FAutoPrompt := CmdValue('prompt', 'a red apple on a wooden table, soft natural light, product photo');
   FAutoOutDir := CmdValue('outdir', '');
 
+  FThemeIni := IncludeTrailingPathDelimiter(GetAppConfigDir(False)) + 'zsd_ui.ini';
+  ForceDirectories(ExtractFileDir(FThemeIni));
+  try
+    with TIniFile.Create(FThemeIni) do
+    try
+      ZSDSetTheme(ReadBool('ui', 'light', True));
+    finally
+      Free;
+    end;
+  except
+    ZSDSetTheme(True);
+  end;
   ApplyTheme;
   LoadInitialArt;
   lblPreviewMeta.Caption := '示例视觉由 zSDCPP 在本机 GPU 生成；填写左侧提示词并点击「开始生成」后，这里会显示你的作品。';
@@ -437,6 +452,8 @@ begin
   ZSDStyleGrid(gridModels, 40);
 
   ZSDStyleSecondary(btnRefreshAll);
+  ZSDStyleSecondary(btnThemeToggle);
+  if ZSDThemeLight then btnThemeToggle.Caption := '深色主题' else btnThemeToggle.Caption := '浅色主题';
   ZSDStyleSecondary(btnModelMgr);
   ZSDStyleSecondary(btnIdeaProduct);
   ZSDStyleSecondary(btnIdeaArt);
@@ -1663,6 +1680,22 @@ begin
   except
     Result := 0;
   end;
+end;
+
+procedure TzSDStudioForm.btnThemeToggleClick(Sender: TObject);
+begin
+  ZSDSetTheme(not ZSDThemeLight);
+  try
+    with TIniFile.Create(FThemeIni) do
+    try
+      WriteBool('ui', 'light', ZSDThemeLight);
+    finally
+      Free;
+    end;
+  except
+  end;
+  ApplyTheme;
+  Invalidate;
 end;
 
 procedure TzSDStudioForm.TimerAutoTimer(Sender: TObject);

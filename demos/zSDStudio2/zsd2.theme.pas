@@ -1,6 +1,6 @@
 unit zsd2.theme;
 
-{ zSD Studio 2.0 - modern light theme tokens (shared by every LCL form).
+{ zSD Studio 2.1 - Flux Workbench light/dark semantic theme tokens (shared by every LCL form).
   All visible controls live in the .lfm files; this unit only supplies the
   palette, fonts and small styling helpers applied at runtime. }
 
@@ -12,33 +12,22 @@ uses
   Classes, SysUtils, Graphics, Controls, Forms, StdCtrls, ExtCtrls, ComCtrls, Grids, Buttons;
 
 const
-  { Light palette (BGR TColor literals). }
-  ZClrBg          = TColor($00FBF7F5); // #F5F7FB  app background
-  ZClrSurface     = TColor($00FFFFFF); // #FFFFFF  cards / inputs
-  ZClrSurfaceAlt  = TColor($00F7F2EE); // #EEF2F7  sidebar / preview canvas
-  ZClrHeader      = TColor($00FFFFFF);
-  ZClrBorder      = TColor($00ECE3DD); // #DDE3EC
-  ZClrBorderStrong= TColor($00D6C8BD); // #BDC8D6
-  ZClrText        = TColor($0037291F); // #1F2937
-  ZClrMuted       = TColor($008B7464); // #64748B
-  ZClrAccent      = TColor($00EB6325); // #2563EB
-  ZClrAccentHover = TColor($00E0A040); // #40A0E0
-  ZClrAccentSoft  = TColor($00FEF0E8); // #E8F0FE
-  ZClrSuccess     = TColor($004AA316); // #16A34A
-  ZClrWarning     = TColor($000677D9); // #D97706
-  ZClrDanger      = TColor($002626DC); // #DC2626
-  ZClrRowAlt      = TColor($00FCFAF8); // #F8FAFC
-  ZClrInput       = TColor($00F9F6F3); // #F3F6F9 input fill
-
-  ZClrDivider     = TColor($00F0E7DF);
-  ZClrAccentText  = TColor($00C24812);
   ZUIFontName = 'Microsoft YaHei UI';
+
+var
+  { Active semantic palette. Start light; call ZSDSetTheme to switch dark. }
+  ZSDThemeLight: Boolean = True;
+  ZClrBg, ZClrSurface, ZClrSurfaceAlt, ZClrHeader, ZClrBorder, ZClrBorderStrong: TColor;
+  ZClrText, ZClrMuted, ZClrAccent, ZClrAccentHover, ZClrAccentSoft: TColor;
+  ZClrAccentInk, ZClrSuccess, ZClrWarning, ZClrDanger: TColor;
+  ZClrRowAlt, ZClrInput, ZClrDivider, ZClrAccentText: TColor;
 
 type
   TZSDSideButton = record
     Idle, Active: TColor;
   end;
 
+procedure ZSDSetTheme(ALight: Boolean);
 procedure ZSDApplyFormChrome(AForm: TForm);
 procedure ZSDStyleLabel(ALabel: TLabel; AColor: TColor; AHeight: Integer = -16; ABold: Boolean = False);
 procedure ZSDStyleMemo(AMemo: TMemo; AReadOnly: Boolean = False);
@@ -52,6 +41,57 @@ procedure ZSDStyleCombo(ACombo: TCustomComboBox);
 function ZSDLoadArt(AImage: TImage; const AFileName: string): Boolean;
 
 implementation
+
+procedure ZSDSetTheme(ALight: Boolean);
+begin
+  ZSDThemeLight := ALight;
+  if ALight then
+  begin
+    { Flux Workbench light tokens. }
+    ZClrBg := RGBToColor(243, 245, 251);
+    ZClrSurface := RGBToColor(255, 255, 255);
+    ZClrSurfaceAlt := RGBToColor(241, 244, 250);
+    ZClrHeader := RGBToColor(255, 255, 255);
+    ZClrBorder := RGBToColor(220, 227, 239);
+    ZClrBorderStrong := RGBToColor(180, 192, 208);
+    ZClrText := RGBToColor(15, 23, 42);
+    ZClrMuted := RGBToColor(92, 107, 130);
+    ZClrAccent := RGBToColor(67, 56, 202);
+    ZClrAccentHover := RGBToColor(55, 48, 163);
+    ZClrAccentSoft := RGBToColor(238, 242, 255);
+    ZClrAccentInk := RGBToColor(255, 255, 255);
+    ZClrSuccess := RGBToColor(21, 128, 61);
+    ZClrWarning := RGBToColor(180, 83, 9);
+    ZClrDanger := RGBToColor(190, 18, 60);
+    ZClrRowAlt := RGBToColor(244, 246, 251);
+    ZClrInput := RGBToColor(255, 255, 255);
+    ZClrDivider := RGBToColor(234, 239, 247);
+    ZClrAccentText := RGBToColor(55, 48, 163);
+  end
+  else
+  begin
+    { Flux Workbench dark tokens: midnight blue surfaces + indigo accent. }
+    ZClrBg := RGBToColor(11, 17, 32);
+    ZClrSurface := RGBToColor(17, 26, 46);
+    ZClrSurfaceAlt := RGBToColor(23, 35, 60);
+    ZClrHeader := RGBToColor(14, 23, 42);
+    ZClrBorder := RGBToColor(42, 58, 85);
+    ZClrBorderStrong := RGBToColor(71, 85, 105);
+    ZClrText := RGBToColor(230, 238, 249);
+    ZClrMuted := RGBToColor(148, 163, 184);
+    ZClrAccent := RGBToColor(129, 140, 248);
+    ZClrAccentHover := RGBToColor(165, 180, 252);
+    ZClrAccentSoft := RGBToColor(30, 42, 79);
+    ZClrAccentInk := RGBToColor(11, 17, 32);
+    ZClrSuccess := RGBToColor(52, 211, 153);
+    ZClrWarning := RGBToColor(251, 191, 36);
+    ZClrDanger := RGBToColor(251, 113, 133);
+    ZClrRowAlt := RGBToColor(21, 30, 51);
+    ZClrInput := RGBToColor(14, 23, 42);
+    ZClrDivider := RGBToColor(31, 44, 69);
+    ZClrAccentText := RGBToColor(199, 210, 254);
+  end;
+end;
 
 procedure ZSDApplyFormChrome(AForm: TForm);
 begin
@@ -122,7 +162,7 @@ begin
   ABtn.Font.Name := ZUIFontName;
   ABtn.Font.Size := 12;
   ABtn.Font.Style := [fsBold];
-  ABtn.Font.Color := clWhite;
+  ABtn.Font.Color := ZClrAccentInk;
   ABtn.Color := ZClrAccent;
 end;
 
@@ -193,5 +233,8 @@ begin
         end;
     end;
 end;
+
+initialization
+  ZSDSetTheme(True);
 
 end.
