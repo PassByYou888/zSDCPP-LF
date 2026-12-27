@@ -1,6 +1,6 @@
 # zSDCPP-LF
 
-> A Z-Series multilingual project powered by LingoFuse: turn the open-source C++ engine stable-diffusion.cpp into a ready-to-use local image generation workbench — `zSDStudio` desktop tool for generation, queueing, model management and post-editing, a C++ service for GPU / CPU inference, and LingoFuse / CLI / MCP access for other languages.
+> A Z-Series multilingual project powered by LingoFuse: turn the open-source C++ engine stable-diffusion.cpp into a ready-to-use local image generation workbench — `zSDStudio` desktop tool for generation, queueing, model management and post-editing, a C++ service for CPU / Vulkan / CUDA inference, and LingoFuse / CLI / MCP access for other languages.
 
 - Showcase & docs: <https://zpascal.net/>
 - Downloads: [zpascal.net](https://zpascal.net/) · [GitHub Releases](https://github.com/PassByYou888/zSDCPP-LF/releases) · [Gitee Releases](https://gitee.com/passbyyou888/zSDCPP-LF/releases)
@@ -9,20 +9,23 @@
 ## What it does
 
 - One-screen generation: type a prompt, pick a model, click Generate, preview the image in the desktop workbench.
-- GPU and CPU variants: one source tree builds both backends; the CPU build refuses GPU requests with exit code 7 instead of silently downgrading.
-- Multi-task workers: the main process drives 1–4 worker subprocesses with queueing, cancel, retry and clean shutdown with no orphan processes.
+- CPU / Vulkan / CUDA backends: Windows ships three standalone Setups (CPU baseline, Vulkan, CUDA), each bundling its own runtime dependencies. No model weights are included; models are downloaded at runtime from PassByYou888's ModelScope repository, and compatible third-party stable-diffusion.cpp models can be placed in the models folder.
+- Multi-task workers: the main process drives 1–4 workers (main service plus on-demand `zsd.exe` child processes) with queueing, cancel, retry and clean shutdown with no orphan processes.
 - Model center: 9 model packages with per-file readiness checks, one-click switch, and a downloader subprocess.
 - Built-in post editor: tone (brightness, contrast, saturation, soften, vignette, grayscale), rotate/flip and style presets on top of Z.MemoryRaster; saves copies and never overwrites originals.
+- Modern light illustrated UI: version 2.1 rebuilds the Create / Jobs / Models / Editor pages with AI-generated theme art, clearer hints and model details.
 - Agent-ready: standard MCP API (stdio and Streamable HTTP), verified end to end with Z-AgentHub and usable from other MCP clients.
 
 ## Multilingual access
 
 The inference service and passthrough layer are implemented in C++; the desktop tool, CLI, MCP gateway and client library are implemented in Pascal (Lazarus/FPC). Capabilities are exposed through LingoFuse IPC, the `zsd.exe` CLI and standard MCP. See the [LingoFuse](https://github.com/PassByYou888/LingoFuse) repository for the current language matrix; verified boundary for this repository is Windows x64 (MSVC 2022 + FPC 3.2.2 + Lazarus), Linux is untested.
 
+Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.0` as `zSDStudio-Setup-2.1.0-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
+
 ## Quick start
 
 ```powershell
-# 1) Build the C++ services (CPU/GPU variants) and Pascal tools into deploy\
+# 1) Build the C++ services (CPU/Vulkan/CUDA variants) and Pascal tools into deploy\
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -What all
 
 # 2) Download the default model package into the models root
@@ -36,7 +39,7 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 Unattended self-test and CLI:
 
 ```powershell
-.\deploy\zSDStudio.exe --auto --backend=gpu --workers=2 --model=sd-turbo --steps=1 --seed=42
+.\deploy\zSDStudio.exe --auto --backend=auto --workers=2 --model=sd-turbo --steps=1 --seed=42 --models .\models
 .\deploy\zsd.exe gen --prompt "a red apple on a wooden table, studio photo" --model sd-turbo --width 512 --height 512 --steps 1 --cfg 1.0 --seed 42 --json out.json
 ```
 
@@ -44,7 +47,7 @@ Unattended self-test and CLI:
 
 - Weights are hosted on ModelScope (`PassByYou888/sd-models` series); the repository ships package descriptors (`model_packages\*.json`) and the download manifest (`scripts\model_files.json`) only.
 - 9 packages: `sd-turbo` (default smoke model), `sd15`, `sdxl-turbo`, `sdxl-base`, `sd3.5-medium`, `z-image-turbo`, `flux1-schnell`, `flux2-klein-4b`, `qwen-image`.
-- Documentation: `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_CPP.md`, `docs/MODEL_PACKAGES.md`, `docs/PASCAL_CLIENT.md`, `docs/PLATFORM_COMPATIBILITY.md`, `docs/UI_DESIGN.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/verification.md`, `docs/mcp-api.md`; Chinese README: `README.md`; machine summary: `llms.txt`.
+- Documentation: `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_CPP.md`, `docs/MODEL_PACKAGES.md`, `docs/PASCAL_CLIENT.md`, `docs/PLATFORM_COMPATIBILITY.md`, `docs/INSTALL_WINDOWS.md`, `docs/UI_DESIGN.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/verification.md`, `docs/mcp-api.md`; Chinese README: `README.md`; machine summary: `llms.txt`.
 
 ## License
 
@@ -52,14 +55,14 @@ Original code in this repository is MIT licensed (`LICENSE`). Upstream stable-di
 
 ## Project dependencies
 
-- Build: Windows x64, Visual Studio 2022 (MSVC C++17), CMake 3.20+, Lazarus 4.x with FPC 3.2.2; the GPU variant also needs NVIDIA CUDA 12.x runtime.
+- Build: Windows x64, Visual Studio 2022 (MSVC C++17), CMake 3.20+, Lazarus 4.x with FPC 3.2.2; the Vulkan variant needs the Vulkan runtime (bundled as `vulkan-1.dll`), and the CUDA variant needs NVIDIA CUDA 12.x runtime (bundled CUDA 12 DLLs).
 - Runtime: prebuilt stable-diffusion.cpp runtime (`stable-diffusion.dll` + `ggml*.dll`, commit `9496c7b` new C API); LingoFuse runtime (`LingoFuse64.dll`, `z_ipc_64.dll`, `mimalloc*.dll`); Python 3.9+ for the model downloader (standard library only works).
 - Locations are passed to the build scripts through `ZSDCPP_SD_RUNTIME`, `ZSDCPP_LINGOFUSE_BIN`, `ZSDCPP_CUDA_BIN`, `ZSDCPP_FPC`, `ZSDCPP_LAZBUILD`, `ZSDCPP_CMAKE`; no machine-specific absolute path is hard-coded.
 - Related projects: [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), LingoFuse, zShell (`TShellRunner`), Z.MemoryRaster, Z-AgentHub.
 
 ## Technology systems
 
-- C++ 17 service: `src/zsd_lf_service.cpp` (~1,554 lines) with LingoFuse service registration, model-package scanning, parameter mapping and compile-time GPU/CPU variant switch.
+- C++ 17 service: `src/zsd_lf_service.cpp` (~1,554 lines) with LingoFuse service registration, model-package scanning, parameter mapping and compile-time CPU/Vulkan/CUDA variant switch.
 - Pascal client and tools: `clients/pascal/` (types, JSON, protocol, client, service manager, LingoFuse wrapper, MCP gateway); `demos/zSDStudio2/` (modern light LCL workbench, `.lfm` + `.pas` pairs); `demos/zSDMCP/` (standalone MCP gateway); `demos/zSDStudio/` (v1 historical UI).
 - Models and downloader: 9 package descriptors in `model_packages/*.json`; `scripts/download_models.py` + `scripts/model_files.json` download and verify from ModelScope.
 - Scripts and docs: `scripts/build.ps1`, `start_service.ps1`, `run_demo.ps1`, `test-mcp-agenthub.ps1`, plus product, design, architecture, verification and MCP docs under `docs/`.
@@ -82,25 +85,25 @@ Original code in this repository is MIT licensed (`LICENSE`). Upstream stable-di
 
 ## Demos / screenshots
 
-zSDStudio 2.0 Create page: light workbench with backend status, worker count and the generated preview.
+zSDStudio 2.1 Create page: light illustrated workbench with 2/2 worker status, sidebar navigation and the generated preview.
 
 ![zSDStudio Create page](docs/screenshots/zSDStudio_main.png)
 
-zSDStudio 2.0 Jobs page: two parallel workers completed two tasks; details show parameters, timing and worker slot.
+zSDStudio 2.1 Jobs page: two parallel workers completed two tasks; details show parameters, timing and worker slot.
 
 ![zSDStudio Jobs page](docs/screenshots/zSDStudio_jobs.png)
 
-zSDStudio 2.0 Models page: readiness of the 9 model packages, details and download entry.
+zSDStudio 2.1 Models page: readiness of the 9 model packages, details, third-party compatibility hint and download entry.
 
 ![zSDStudio Models page](docs/screenshots/zSDStudio_models.png)
 
-zSDStudio 2.0 Post-edit workbench: tone, transform and style presets on top of Z.MemoryRaster; saves copies without overwriting originals.
+zSDStudio 2.1 Post-edit workbench: tone, transform and style presets on top of Z.MemoryRaster; saves copies without overwriting originals.
 
 ![zSDStudio editor](docs/screenshots/zSDStudio_editor.png)
 
 Exported film-contrast preset sample.
 
-![Edited film preset output](docs/screenshots/gpu_edit_film.png)
+![Edited film preset output](docs/screenshots/zSDStudio_edit_film.png)
 
 ## About the author
 

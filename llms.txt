@@ -1,6 +1,6 @@
 # zSDCPP-LF
 
-> Z-Series multilingual tool (LingoFuse ecosystem) wrapping stable-diffusion.cpp as a LingoFuse Passthrough service (GPU + CPU variants) with the zSDStudio desktop workbench, CLI, MCP gateway and ModelScope-hosted model packages. MIT licensed.
+> Z-Series multilingual tool (LingoFuse ecosystem) wrapping stable-diffusion.cpp as a LingoFuse Passthrough service (CPU + Vulkan + CUDA variants) with the zSDStudio desktop workbench, CLI, MCP gateway and ModelScope-hosted model packages. MIT licensed.
 
 ## Identity
 
@@ -27,10 +27,10 @@
 
 - Units in clients\pascal: zSDCPP.Types, zSDCPP.Json, zSDCPP.Protocol, zSDCPP.Client, zSDCPP.Service.Manager, zSDCPP.MCP, lingofuse_import, lingofuse_helper
 - CLI: deploy\zsd.exe — info | models | status | gen | raw <api> [json] | help
-- Workbench (v2): deploy\zSDStudio.exe — light modern LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 worker subprocesses, model switch and download
+- Workbench (v2.1): deploy\zSDStudio.exe — light illustrated LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 workers (slot 0 persistent LingoFuse service + extra slots as zsd.exe children), model switch/download, third-party model hint
 - MCP gateway: deploy\zsd_mcp.exe — stdio or Streamable HTTP (POST /mcp, GET /health), Bearer token optional, 6 tools: zsd_status, zsd_info, zsd_list_models, zsd_generate, zsd_img2img, zsd_download_model
 - Legacy v1 UI: demos\zSDStudio (output deploy\legacy\zSDStudio.exe via pmmake)
-- Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|gpu|pascal), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
+- Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|vulkan|cuda|pascal), scripts\build_installer.ps1 (-Variant all -Version 2.1.0), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
 - Env vars: ZSDCPP_MODELS, ZSDCPP_OUTPUT, ZSDCPP_BACKEND, ZSDCPP_PYTHON, ZSDCPP_SD_RUNTIME, ZSDCPP_LINGOFUSE_BIN, ZSDCPP_CUDA_BIN, ZSDCPP_FPC, ZSDCPP_LAZBUILD, ZSDCPP_CMAKE
 
 ## Model packages (9)
@@ -47,7 +47,7 @@ sd-turbo (default; sd; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), s
 - CPU variant sd-turbo 256x256 steps=1: 15021 ms, PNG 126699 B
 - CPU variant --backend gpu: exit 7
 - CLI auto-start: ~21 s ; --no-start attach ~5.3 s
-- Studio v2 --auto GPU: result=true, 2 parallel tasks on worker 1/2, post-edit export and PrintWindow screenshots (own form only)
+- Studio v2.1 --auto: result=true, two worker slots both online and both jobs completed concurrently (worker 1 + worker 2), post-edit export and PrintWindow screenshots (own form only)
 - MCP end-to-end with Z-AgentHub (scripts\test-mcp-agenthub.ps1): GPU 26/26 PASS, CPU 26/26 PASS
 - pmmake build: 3 projects (zSDStudio2, zSDStudioLegacy, zSDMCP), 3/3 build ok
 - Evidence (local, not committed): source-data\
@@ -65,4 +65,4 @@ sd-turbo (default; sd; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), s
 
 ## Docs
 
-README.md (zh), README_EN.md (en), docs\API.md, docs\ARCHITECTURE.md, docs\BUILD_CPP.md, docs\MODEL_PACKAGES.md, docs\PASCAL_CLIENT.md, docs\PLATFORM_COMPATIBILITY.md, docs\UI_DESIGN.md, docs\PRODUCT.md, docs\DESIGN.md, docs\verification.md, docs\mcp-api.md, LICENSE, LICENSE_OVERVIEW.md, THIRD_PARTY_NOTICES.md, LICENSES\stable-diffusion.cpp-MIT.txt
+README.md (zh), README_EN.md (en), docs\API.md, docs\ARCHITECTURE.md, docs\BUILD_CPP.md, docs\MODEL_PACKAGES.md, docs\PASCAL_CLIENT.md, docs\PLATFORM_COMPATIBILITY.md, docs\UI_DESIGN.md, docs\PRODUCT.md, docs\DESIGN.md, docs\verification.md, docs\INSTALL_WINDOWS.md, docs\mcp-api.md, LICENSE, LICENSE_OVERVIEW.md, THIRD_PARTY_NOTICES.md, LICENSES\stable-diffusion.cpp-MIT.txt
