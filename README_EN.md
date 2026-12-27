@@ -60,6 +60,28 @@ Original code in this repository is MIT licensed (`LICENSE`). Upstream stable-di
 - Locations are passed to the build scripts through `ZSDCPP_SD_RUNTIME`, `ZSDCPP_LINGOFUSE_BIN`, `ZSDCPP_CUDA_BIN`, `ZSDCPP_FPC`, `ZSDCPP_LAZBUILD`, `ZSDCPP_CMAKE`; no machine-specific absolute path is hard-coded.
 - Related projects: [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), LingoFuse, zShell (`TShellRunner`), Z.MemoryRaster, Z-AgentHub.
 
+## Z-Series Tool System and Repository Links
+
+- Base of the tool system: Z-AgentHub (including the Z-AgentHub RAG information support subsystem).
+- Tools that depend on Z-AgentHub: Z-AgentHub RAG, Z-AgentChat, ZSearch Studio, zWiki-LF.
+- Layering: Z-AgentChat is the top-level application; below it sits ZSearch Studio in the middle; the base is Z-AgentHub (with RAG).
+- Retrieval chain: when Z-AgentChat triggers a search, it forwards the request to ZSearch Studio; ZSearch Studio decides by environment whether to search zWiki-LF, and forwards the query to Z-AgentHub RAG at the same time.
+- This repository: This repository is one of the tools in the Z-series tool system; it does not sit directly on the Z-AgentChat → ZSearch Studio → zWiki-LF / Z-AgentHub RAG retrieval chain.
+
+### Other Z-series tool repositories
+
+- Z-Studio Desktop: https://github.com/PassByYou888/Z-Studio
+- Z-AgentHub (with RAG): https://github.com/PassByYou888/Z-AgentHub
+- Z-AgentChat: https://github.com/PassByYou888/Z-AgentChat
+- ZSearch Studio: https://github.com/PassByYou888/ZSearch-Studio
+- Z-MediaStudio: https://github.com/PassByYou888/Z-MediaStudio
+- Z.ImLang Studio: https://github.com/PassByYou888/Z-ImLang
+- zCaption Studio (zCaption-LF): https://github.com/PassByYou888/zCaption-LF
+- zWiki-LF: https://github.com/PassByYou888/zWiki-LF
+- zFileTunnel-LF: https://github.com/PassByYou888/zFileTunnel-LF
+- Z-Snap: https://github.com/PassByYou888/Z-Snap
+- zShell (remote execution studio): https://github.com/PassByYou888/zShell
+
 ## Technology systems
 
 - C++ 17 service: `src/zsd_lf_service.cpp` (~1,554 lines) with LingoFuse service registration, model-package scanning, parameter mapping and compile-time CPU/Vulkan/CUDA variant switch.

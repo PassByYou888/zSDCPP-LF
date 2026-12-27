@@ -69,6 +69,28 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 - 路径配置：以上依赖位置通过环境变量 `ZSDCPP_SD_RUNTIME`、`ZSDCPP_LINGOFUSE_BIN`、`ZSDCPP_CUDA_BIN`、`ZSDCPP_FPC`、`ZSDCPP_LAZBUILD`、`ZSDCPP_CMAKE` 传入构建脚本，仓库不硬编码本机绝对路径。
 - 相关项目：上游推理引擎 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)；跨语言通信层 LingoFuse；子进程管控 zShell（`TShellRunner`）；光栅后期核心 Z.MemoryRaster；默认智能体后台 Z-AgentHub。
 
+## Z 系工具体系与仓库互链
+
+- 工具体系底座：Z-AgentHub（含 Z-AgentHub RAG 信息支持子系统）。
+- 依赖 Z-AgentHub 的工具：Z-AgentHub RAG、Z-AgentChat、ZSearch Studio、zWiki-LF。
+- 层级关系：Z-AgentChat 是最高层应用；其下为中间层 ZSearch Studio；底座为 Z-AgentHub（含 RAG）。
+- 检索链路：Z-AgentChat 触发搜索时，把搜索请求转给 ZSearch Studio；ZSearch Studio 按当前环境决定是否检索 zWiki-LF，并同时把查询转给 Z-AgentHub RAG。
+- 本仓库定位：本仓库是 Z 系工具体系中的工具之一，不直接参与 Z-AgentChat → ZSearch Studio → zWiki-LF / Z-AgentHub RAG 的检索链。
+
+### 其他 Z 系工具仓库
+
+- Z-Studio Desktop：https://github.com/PassByYou888/Z-Studio
+- Z-AgentHub（含 RAG）：https://github.com/PassByYou888/Z-AgentHub
+- Z-AgentChat：https://github.com/PassByYou888/Z-AgentChat
+- ZSearch Studio：https://github.com/PassByYou888/ZSearch-Studio
+- Z-MediaStudio：https://github.com/PassByYou888/Z-MediaStudio
+- Z.ImLang Studio：https://github.com/PassByYou888/Z-ImLang
+- zCaption Studio（zCaption-LF）：https://github.com/PassByYou888/zCaption-LF
+- zWiki-LF：https://github.com/PassByYou888/zWiki-LF
+- zFileTunnel-LF：https://github.com/PassByYou888/zFileTunnel-LF
+- Z-Snap：https://github.com/PassByYou888/Z-Snap
+- zShell（远程执行工作室）：https://github.com/PassByYou888/zShell
+
 ## 技术体系构成
 
 - C++ 17 服务：`src/zsd_lf_service.cpp`（约 1 554 行），实现 LingoFuse 服务注册、模型包扫描、参数映射与 CPU/Vulkan/CUDA 三变体编译开关。
