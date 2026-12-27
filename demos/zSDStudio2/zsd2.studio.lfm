@@ -12,6 +12,7 @@ object zSDStudioForm: TzSDStudioForm
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -16
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Font.Style = []
   Position = poScreenCenter
@@ -43,6 +44,7 @@ object zSDStudioForm: TzSDStudioForm
       Height = 34
       Caption = 'zSD Studio'
       Font.Height = -28
+      Font.Quality = fqCleartypeNatural
       Font.Style = [fsBold]
       ParentFont = False
     end
@@ -54,6 +56,7 @@ object zSDStudioForm: TzSDStudioForm
       Caption = 'Stable Diffusion · Pascal 智能图像工作台'
       Font.Color = clGray
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
     end
     object lblSvcState: TLabel
@@ -67,6 +70,7 @@ object zSDStudioForm: TzSDStudioForm
       Caption = '● 正在启动工作进程…'
       Font.Color = clGray
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       WordWrap = False
     end
@@ -109,6 +113,7 @@ object zSDStudioForm: TzSDStudioForm
       Caption = '工作区'
       Font.Color = clGray
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
     end
     object btnNavCreate: TButton
@@ -175,6 +180,7 @@ object zSDStudioForm: TzSDStudioForm
         Caption = 'zSD Studio 2.1'#13#10'图文工作台 · 本地推理'#13#10'主进程统一调度，多工作进程并行。'
         Font.Color = clGray
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         ParentFont = False
         WordWrap = True
       end
@@ -197,6 +203,7 @@ object zSDStudioForm: TzSDStudioForm
       Caption = '主进程统一调度：LingoFuse IPC 通信，zShell 管理推理与下载子进程。支持 CPU / Vulkan / CUDA 三套运行时。'
       Font.Color = clGray
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       WordWrap = True
     end
@@ -208,6 +215,7 @@ object zSDStudioForm: TzSDStudioForm
       Caption = 'zSD Studio 2.1 · Pascal'
       Font.Color = clGray
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
     end
   end
@@ -249,6 +257,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = 'CREATE · 文生图'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -259,6 +268,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 30
           Caption = '开始创作'
           Font.Height = -23
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -271,6 +281,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '输入描述，选择模型与参数；任务由多工作进程并行执行。'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object lblPromptTitle: TLabel
@@ -280,6 +291,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '提示词 Prompt'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -326,6 +338,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '负向提示词 Negative'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -344,6 +357,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '模型'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -374,6 +388,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '模型包由 PassByYou888 ModelScope 托管；也支持兼容 stable-diffusion.cpp 的第三方模型套装。'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
           WordWrap = True
         end
@@ -384,6 +399,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '生成参数'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -394,6 +410,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '宽'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object editWidth: TEdit
@@ -411,6 +428,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '高'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object editHeight: TEdit
@@ -428,6 +446,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '步数'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object editSteps: TEdit
@@ -445,6 +464,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = 'CFG'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object editCfg: TEdit
@@ -462,6 +482,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '种子'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object editSeed: TEdit
@@ -479,6 +500,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '采样器'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object comboSampler: TComboBox
@@ -496,6 +518,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '调度器'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object comboScheduler: TComboBox
@@ -513,6 +536,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '输出目录'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -567,6 +591,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 20
           Caption = '并行工作进程数'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object comboWorkers: TComboBox
@@ -586,6 +611,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '修改后自动重建工作进程池'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object lblCreateHint: TLabel
@@ -597,6 +623,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '填写提示词后开始生成；在「任务队列」查看进度、取消排队或重试；完成后可一键进入「后期编辑」做影调调整并导出新图。'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
           WordWrap = True
         end
@@ -619,6 +646,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = 'OUTPUT · 输出预览'
           Font.Color = clGray
           Font.Height = -14
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -629,6 +657,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 30
           Caption = '生成结果预览'
           Font.Height = -23
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -652,6 +681,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '尚未生成。填写左侧提示词后点击「开始生成」。'
           Font.Color = clGray
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
           WordWrap = True
         end
@@ -705,6 +735,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 30
           Caption = '任务队列'
           Font.Height = -23
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -716,6 +747,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '共 0 个任务'
           Font.Color = clGray
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
         end
         object lblJobsDesc: TLabel
@@ -727,6 +759,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '多工作进程池并行推理；排队任务可取消，失败任务可重试，完成后可一键进入后期编辑。'
           Font.Color = clGray
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
           WordWrap = True
         end
@@ -773,6 +806,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 26
           Caption = '所选任务预览'
           Font.Height = -19
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -850,6 +884,7 @@ object zSDStudioForm: TzSDStudioForm
         Caption = '点击任务查看详情；「取消排队」只对仍在排队的任务生效，运行中的任务会继续完成。'
         Font.Color = clGray
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         ParentFont = False
       end
     end
@@ -881,6 +916,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 30
           Caption = '模型中心'
           Font.Height = -23
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -893,6 +929,7 @@ object zSDStudioForm: TzSDStudioForm
           Caption = '内置模型包托管在 PassByYou888 ModelScope，运行时按需下载；安装包不包含任何模型权重。下载由独立子进程执行，完成后自动刷新可用状态。'
           Font.Color = clGray
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           ParentFont = False
           WordWrap = True
         end
@@ -914,6 +951,7 @@ object zSDStudioForm: TzSDStudioForm
             Caption = '提示：如果 PassByYou888 收录的模型不够用，可自行前往其他网站下载兼容 stable-diffusion.cpp 的模型套装，按 zsd_model.json 目录格式放入模型目录即可使用。'
             Font.Color = clGray
             Font.Height = -14
+            Font.Quality = fqCleartypeNatural
             ParentFont = False
             WordWrap = True
           end
@@ -960,6 +998,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 26
           Caption = '模型详情'
           Font.Height = -19
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end
@@ -1016,6 +1055,7 @@ object zSDStudioForm: TzSDStudioForm
           Height = 22
           Caption = '下载日志'
           Font.Height = -17
+          Font.Quality = fqCleartypeNatural
           Font.Style = [fsBold]
           ParentFont = False
         end

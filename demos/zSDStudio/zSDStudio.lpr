@@ -23,6 +23,7 @@ uses
   {$ENDIF}
   SysUtils, Classes, Interfaces, Forms,
   zSDStudioForm;
+{$R *.res}
 
 var
   Path, Msg: string;

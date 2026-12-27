@@ -23,6 +23,7 @@ uses
   {$ENDIF}
   SysUtils, Classes, Interfaces, Forms,
   zsd2.studio;
+{$R *.res}
 
 var
   Path, Msg, Arg: string;
@@ -44,7 +45,7 @@ begin
     end;
 
   RequireDerivedFormResource := True;
-  Application.Scaled := False;
+  Application.Scaled := True;
   if ApiOnly then
     Application.ShowMainForm := False;
   Application.Initialize;
