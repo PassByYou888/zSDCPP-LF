@@ -11,7 +11,7 @@
 - 一句话出图：在 `zSDStudio` 填提示词、选模型、点「开始生成」，就能在桌面看到结果，不要求会写代码。
 - CPU / Vulkan / CUDA 三套后端：Windows 提供三套独立 Setup（CPU 基线、Vulkan、CUDA），各自带齐运行时依赖；安装包不含任何模型权重，运行期按需从 PassByYou888 的 ModelScope 下载，也支持放置兼容 stable-diffusion.cpp 的第三方模型。
 - 多任务并行：主进程统一调度 1–4 个工作进程（主服务 + 按需拉起的 `zsd.exe` 子进程），任务可排队、取消、重试，退出时回收全部子进程。
-- 模型中心：内置 9 个模型包，逐项校验权重是否就绪，支持一键切换当前模型和子进程下载/补全。
+- 模型中心：内置全量目录 70 个模型家族 / 142 个文件（约 662 GiB，含图像生成、视频生成、超分、LoRA、共享组件与 TAESD）；本地没有权重也会列出并标注「未下载」，选中后一键调用下载子进程从 PassByYou888 的三批 ModelScope 仓库拉取，完成后自动刷新为「已就绪」。
 - 自带后期编辑：基于 Z 系光栅核心 `Z.MemoryRaster` 做亮度、对比度、饱和度、柔化、暗角、旋转翻转与风格预设，另存副本不覆盖原图。
 - 现代浅色图文界面：2.1 重构为浅色工作台，创作 / 任务队列 / 模型中心 / 后期编辑四页均配 AI 生成的主题插画与引导文案，模型详情与下载提示更清晰。
 - 可被智能体调用：提供标准 MCP API（stdio / Streamable HTTP），默认接入 Z-AgentHub，也可接其他 MCP 客户端。
@@ -26,7 +26,7 @@
 - GitHub Releases：<https://github.com/PassByYou888/zSDCPP-LF/releases>
 - Gitee Releases：<https://gitee.com/passbyyou888/zSDCPP-LF/releases>
 
-仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成（`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
+仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成（`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
 
 ## 快速开始
 
@@ -55,8 +55,8 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 
 ## 模型与配套
 
-- 模型权重托管在 ModelScope：`PassByYou888/sd-models` 系列仓库（`https://www.modelscope.cn/models/PassByYou888/sd-models`），仓库内只放 `model_packages\*.json` 包描述与下载清单 `scripts\model_files.json`。
-- 已提供 9 个模型包：`sd-turbo`（默认冒烟包）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`。
+- 模型权重托管在 ModelScope 三批仓库：`PassByYou888/sd-models`（71 文件）、`PassByYou888/sd-models-batch2`（61 文件）、`PassByYou888/sd-models-batch3`（10 文件）；本仓库只放包描述 `model_packages\*.json` 与下载清单 `scripts\model_files.json`，不含权重。
+- 全量目录共 70 个包 / 142 个文件（约 662.27 GiB）：常用 9 个生成包为 `sd-turbo`（默认冒烟包）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`；其余 61 个包覆盖 FLUX / Qwen-Image / SD3.5 / Z-Image 其他变体、Chroma、Wan / LTX / HunyuanVideo 视频模型、超分模型、脱敏模型与共享组件库。Batch3 的 5 个脱敏文件在 ModelScope 使用中性远端文件名，下载器已内置映射；该批 ModelScope 直链不可用时会自动回退到 hf-mirror 并校验 SHA-256。
 - 配套文档：`docs/API.md`、`docs/ASYNC_HTTP_API.md`、`docs/ARCHITECTURE.md`、`docs/BUILD_CPP.md`、`docs/MODEL_PACKAGES.md`、`docs/PASCAL_CLIENT.md`、`docs/PLATFORM_COMPATIBILITY.md`、`docs/INSTALL_WINDOWS.md`、`docs/UI_DESIGN.md`、`docs/PRODUCT.md`、`docs/DESIGN.md`、`docs/verification.md`、`docs/mcp-api.md`。
 - 英文简介：`README_EN.md`；机器可读摘要：`llms.txt`。
 
@@ -97,7 +97,7 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 
 - C++ 17 服务：`src/zsd_lf_service.cpp`（约 1 554 行），实现 LingoFuse 服务注册、模型包扫描、参数映射与 CPU/Vulkan/CUDA 三变体编译开关。
 - Pascal 客户端与工具：`clients/pascal/`（类型、JSON、协议、客户端、服务管理器、LingoFuse 封装、MCP 网关）；`demos/zSDStudio2/`（现代浅色 LCL 工作台，`.lfm` + `.pas` 成对）；`demos/zSDMCP/`（独立 MCP 网关）；`demos/zSDStudio/`（v1 历史界面）。
-- 模型与下载：`model_packages/*.json` 9 个包描述，`scripts/download_models.py` + `scripts/model_files.json` 负责从 ModelScope 下载与校验。
+- 模型与下载：`model_packages/*.json` 70 个包描述（对应 70 个模型家族），`scripts/model_files.json` 收录 142 个文件的 ModelScope 直链 / hf-mirror 备用链接与 SHA-256，`scripts/download_models.py` 负责一键下载、断点续传、逐文件大小与 SHA-256 校验；`scripts/refresh_catalog.py` 可从集合清单重建目录。
 - 脚本与文档：`scripts/build.ps1`、`start_service.ps1`、`run_demo.ps1`、`test-mcp-agenthub.ps1`，以及 `docs/` 下的产品、设计、架构、验证与接入文档。
 - 三方代码：`LF/`（LingoFuse C API 与 nlohmann/json 单头文件）、`third_party/stable-diffusion.cpp/include`（上游头文件）、`LICENSES/`。
 
@@ -107,7 +107,7 @@ $env:ZSDCPP_MODELS = (Resolve-Path .\models)
 - 自研 Pascal：约 13 500 行（含客户端库、MCP 网关、v2/v1 界面与 `.lfm` 设计文件；其中 MCP 网关约 1 909 行）。
 - Python 下载脚本：1 个文件，约 234 行。
 - PowerShell 构建与测试脚本：4 个文件，约 718 行。
-- 模型包描述：9 个 JSON 文件。
+- 模型包描述：70 个 JSON 文件（142 个文件条目，约 662 GiB）。
 - 三方与生成物不计入自研：`LF/` 与 `third_party/` 头文件、`.lpi`、`.res`、二进制与文档。
 
 ## AI 重生成成本假设估算
@@ -126,7 +126,7 @@ zSDStudio 2.1 任务队列页：两个工作进程并行完成两条任务（wor
 
 ![zSDStudio 任务队列页](docs/screenshots/zSDStudio_jobs.png)
 
-zSDStudio 2.1 模型中心页：9 个模型包就绪状态、包详情、第三方兼容模型提示与下载入口。
+zSDStudio 模型中心页：全量 70 个模型目录（142 个文件 / 三批 ModelScope 仓库）均可列出；本地缺失的模型显示「未下载」，选中后可直接点击「下载 / 补全模型」拉取，已下载的 `sd-turbo` 显示「已就绪」。界面同时保留包详情、第三方兼容模型提示与多工作进程调度。
 
 ![zSDStudio 模型中心页](docs/screenshots/zSDStudio_models.png)
 

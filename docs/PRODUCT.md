@@ -15,7 +15,7 @@ zSD Studio 是 stable-diffusion.cpp 的 Pascal 桌面工作台：把开源 C++ �
 
 1. 创作页：提示词、负向词、模型选择、尺寸、步数、CFG、种子、采样器、调度器、输出目录、并行工作进程数（1–4）；点击「开始生成」后右侧预览结果与耗时。
 2. 任务队列：显示每条任务的状态、模型、提示词、尺寸、用时、输出文件、执行槽；支持查看详情、后期编辑所选图片、重试、取消排队、删除、清除已完成。
-3. 模型中心：列出 9 个模型包及其就绪状态，展示包详情与默认参数；支持「设为当前模型」「下载 / 补全模型」（独立子进程，实时日志与进度）、刷新列表、打开模型目录。
+3. 模型中心：列出全量 70 个模型家族 / 142 个文件（约 662 GiB）及其就绪状态；本地没有模型的家族同样显示「未下载」并可直接点击下载；展示包详情与默认参数；支持「设为当前模型」（仅图像生成类）「下载 / 补全模型」（独立子进程，实时日志与进度）、刷新列表、打开模型目录。
 4. 后期编辑：亮度、对比度、饱和度、柔化、暗角、黑白，90° 旋转与水平/垂直翻转，4 个快捷风格预设；实时预览，保存副本 / 另存为 PNG/JPG，不覆盖原图。
 5. 自动化：`--auto` 无人值守自检；`zsd.exe` CLI 覆盖 info / models / status / gen / raw；`zsd_mcp.exe` 暴露 6 个标准 MCP 工具。
 6. 双后端：GPU 变体（CUDA，自动探测并回退 CPU）与 CPU 变体（强制 CPU，拒绝 GPU 请求并明确报错）。
@@ -51,7 +51,7 @@ zSD Studio 是 stable-diffusion.cpp 的 Pascal 桌面工作台：把开源 C++ �
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成：`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。

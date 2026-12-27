@@ -50,7 +50,16 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp-agenthub.ps1 -Backend 
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成：`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。
+
+## 2.1.2 更新（全量模型目录与下载）
+
+- 模型目录扩展到 70 个家族 / 142 个文件（约 662.27 GiB）；生成器、下载器与三变体服务重编通过。
+- 空模型根验证：安装版 `zsd.exe models`（环境变量 `ZSDCPP_MODELS` 指向空目录）返回 `models=70`，70 条均为 `not-downloaded`，并在 `<models_root>\_zsd_packages` 播种 70 份描述；`zsd.exe gen --model sd-turbo` 返回 `model_not_downloaded`（exit 2）。
+- 下载验证（仓库脚本）：`--list` 列出 70 包；`moss-nsfw-uncensored-lora` 在 Batch3 ModelScope 直链 404 后自动回退 hf-mirror 下载 2 个文件并 SHA-256 通过；`esrgan` 从 Batch1 ModelScope 直链下载 2 个文件并 SHA-256 通过。
+- 下载验证（安装版）：静默安装 `zSDStudio-Setup-2.1.2-CPU.exe` 到临时目录，核验内嵌 Python 3.14.7、`python\python.exe` 与 70 个 `model_packages` 就位；用安装版 `python.exe scripts\download_models.py --dest <empty> --models esrgan --source modelscope` 实测 2 个文件下载并 SHA-256 通过（6 s）。
+- 打包修复：修正 `build_installer.ps1` 在 stage 中未先创建 `python` 目录导致内嵌 Python 被错拷为单文件的问题，并加入 `python\python.exe` 存在性硬校验；三套 2.1.2 Setup 重新生成（CPU / Vulkan / CUDA，大小与 SHA-256 见发布附件说明），均含 70 个模型描述且不含权重；CPU Setup 静默复装验证 `python\python.exe` 与 70 个包目录就位。
+- Studio 自动演示（2026-12-28 03:31，CUDA，1 worker，模型根只含 sd-turbo）：模型中心显示 `models_count=70`，sd-turbo 就绪、其余显示「未下载」且「下载 / 补全模型」按钮可见；两条任务完成（12469 ms / 15907 ms）；后期编辑 film 导出 538,538 B；主窗 / 任务队列 / 模型中心 / 后期编辑截图已同步 `docs\screenshots\`。

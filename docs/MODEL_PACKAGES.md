@@ -1,70 +1,97 @@
-# 模型包（model_packages）
+# 模型包（model_packages）与全量模型目录
 
-服务不内置权重，只认**模型根**（`--models <dir>`；未传时读环境变量 `ZSDCPP_MODELS`，再回退到可执行文件旁的 `models` 或仓库根 `./models`）下的包描述：
+服务不内置权重，只认**模型根**（`--models <dir>`；未传时读环境变量 `ZSDCPP_MODELS`，再回退到可执行文件旁的 `models` 或仓库根 `./models`）下的包描述与权重：
 
-- `<models_root>\_zsd_packages\<id>\zsd_model.json`：已部署包，服务启动或刷新时扫描；仓库 `model_packages\<id>.json` 为源。
-- `<models_root>\manifest.json`：模型文件清单，供下载脚本校验。
-- `<models_root>\sd\...`、`sdxl\...`、`shared\...` 等：权重文件（safetensors / gguf / ae.safetensors 等）。
+- `<models_root>\_zsd_packages\<id>\zsd_model.json`：目录描述（服务在启动前由 `zSDCPP.Service.Manager` 播种全部 `model_packages\*.json`；`scripts\download_models.py` 每次运行也会补齐缺失描述）。
+- `<models_root>\sd\...`、`<models_root>\image\...`、`<models_root>\shared\...` 等：权重文件（safetensors / gguf / VAE 等）。
+- 仓库 `model_packages\<id>.json` 为目录源；`scripts\model_files.json` 为 142 个文件的下载清单（ModelScope 直链、hf-mirror 备用链接、大小与 SHA-256）。
 
-## 已提供 9 个模型包
+## 全量目录（70 个模型家族 / 142 个文件 / 约 662.27 GiB）
 
-- `sd-turbo`（默认）：family `sd`，上游 stabilityai/sd-turbo；1–4 步出图，512×512 冒烟默认，sampler `euler_a`，steps 2，cfg 1.0，clip_skip 0，scheduler `discrete`。
-- `sd15`：family `sd`，Stable Diffusion 1.5 系，经典 512×512。
-- `sdxl-turbo`：family `sdxl`，stabilityai/sdxl-turbo，SDXL 加速版，1024 级。
-- `sdxl-base`：family `sdxl`，标准 SDXL base。
-- `sd3.5-medium`：family `sd3`，stabilityai/stable-diffusion-3.5-medium，含 T5 文本编码器。
-- `z-image-turbo`：family `zimage`，Tongyi-MAI/Z-Image-Turbo。
-- `flux1-schnell`：family `flux1`，black-forest-labs/FLUX.1-schnell，GGUF Q4_K，4 步 1024，组件含 `diffusion_model`、`vae=shared/ae.safetensors`、`clip_l`、`t5xxl`。
-- `flux2-klein-4b`：family `flux2`，black-forest-labs/FLUX.2-klein-4B。
-- `qwen-image`：family `qwenimage`，Qwen/Qwen-Image，含 `shared/qwen3-4b-instruct-2507-Q8_0.gguf` 文本编码器。
+模型目录来自 PassByYou888 的三批公开 ModelScope 仓库：
 
-所有包权重由项目方上传到 **ModelScope**：`PassByYou888/sd-models` 系列仓库，包内 `source.modelscope` 字段与 `scripts/model_files.json` 的 `source` 字段给出对应关系；本仓库不含权重。`shared\` 下为各包共享组件（manifest 中单独列出，下载脚本按需拉取），例如 `shared/ae.safetensors`（FLUX VAE）、`shared/clip_l.safetensors`、`shared/t5xxl_fp16.safetensors`（sd3.5 / flux 文本编码器）、`shared/clip_g.safetensors`、`shared/qwen_image_vae.safetensors`、`shared/qwen2.5-vl-7b-Q8_0.gguf`、`shared/qwen3-4b-instruct-2507-Q8_0.gguf`、`shared/umt5-xxl-encoder-Q8_0.gguf`、`shared/gemma-3-12b-it-Q4_K_M.gguf` 等。
+- Batch 1：`PassByYou888/sd-models`，71 个文件，基础生成模型与共享组件。
+- Batch 2：`PassByYou888/sd-models-batch2`，61 个文件，图像 / 视频 / 放大扩展模型。
+- Batch 3：`PassByYou888/sd-models-batch3`，10 个文件，脱敏模型与脱敏 LoRA；5 个敏感文件名在远端使用中性名，下载器内置映射；该仓库直链不可用时自动回退 hf-mirror。
 
-## 包描述格式（model_packages/sd-turbo.json）
+`model_packages\` 共 70 个包描述，按 `kind` 分类：
+
+- `image`（图像生成/编辑）：常用 9 包为 `sd-turbo`（默认冒烟包）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`；另收录 FLUX.1/2/3 系列、Qwen-Image / Qwen-Image-Edit / 2.1 系列、SD2.1 / SD3.5-Large、Z-Image 基础版、Chroma、Krea2、LongCat、MOSS、Fibo2、Mage-Flow、Ovis-Image、Nucleus-Image、HiDream-O1 等图像模型。
+- `video`（视频生成）：HunyuanVideo 1.5、LTX-2.3 / 2.5、Wan2.1 / Wan2.2、LingBot-Video 等。
+- `upscaler`（超分/放大）：Real-ESRGAN、Kandinsky ImageSR、RelayVSR、SeedVR2、PiD 等。
+- `lora`（LoRA 适配）：MOSS-Image 脱敏 LoRA 等。
+- `component`（共享组件库）：`shared` 包汇总 38 个跨模型复用的 VAE、文本编码器、LLM、CLIP Vision、Tokenizer 等组件；下载单模型包时其 `files` 列表会自动带上所依赖的共享组件。
+- `taesd`：8 个 TAESD 预览解码器。
+
+脱敏模型在 `tags` 中含 `uncensored`，描述以「【脱敏模型】」或「含脱敏组件」标注，界面按模型名与说明明确区分，不得与标准模型混淆。
+
+## 包描述格式（以 flux1-dev 为例）
 
 ```json
 {
-  "id": "sd-turbo",
-  "name": "SD Turbo",
-  "family": "sd",
-  "description": "Stable Diffusion Turbo — 1~4 步出图，512x512 最快基线（GPU/CPU 冒烟默认模型）",
-  "aliases": ["sd_turbo", "turbo"],
-  "tags": ["sd1.5", "fast", "default"],
-  "default": true,
-  "model": "sd/sd-turbo/sd_turbo.safetensors",
-  "defaults": { "scheduler": "discrete", "cfg_scale": 1.0, "clip_skip": 0,
-                "sampler": "euler_a", "steps": 2, "width": 512, "height": 512 },
-  "upstream": "stabilityai/sd-turbo",
-  "source": { "modelscope": "PassByYou888/sd-models",
-              "note": "下载走 scripts/download_models.py（manifest: scripts/model_files.json）" }
+  "id": "flux1-dev",
+  "name": "flux1-dev",
+  "family": "flux1-dev",
+  "kind": "image",
+  "description": "图像生成/编辑 · FLUX.1-dev GGUF Q4_K（4 个文件，16.11 GiB）",
+  "tags": ["image", "flux"],
+  "files": [
+    "flux1/flux1-dev/flux1-dev-q4_k.gguf",
+    "shared/ae.safetensors",
+    "shared/clip_l.safetensors",
+    "shared/t5xxl_fp16.safetensors"
+  ],
+  "diffusion_model": "flux1/flux1-dev/flux1-dev-q4_k.gguf",
+  "vae": "shared/ae.safetensors",
+  "clip_l": "shared/clip_l.safetensors",
+  "t5xxl": "shared/t5xxl_fp16.safetensors",
+  "source": {
+    "modelscope": ["PassByYou888/sd-models"],
+    "note": "ModelScope 三批仓库直链（batch3 敏感文件名使用中性远端路径）..."
+  }
 }
 ```
 
-单文件包用 `"model": "<相对路径>"`；多文件包按角色字段声明 `diffusion_model`、`vae`、`clip_l`、`clip_g`、`t5xxl`、`llm` 等，服务按角色组装 `sd_ctx_opt_set_*` 并把每个角色路径解析到模型根下。
+- `files`：该包需要的全部相对权重路径（自有权重 + 共享依赖），是 UI 就绪判断与下载脚本的完整清单。
+- 角色字段：单文件包用 `model` / `checkpoint`；多文件包声明 `diffusion_model`、`vae`、`clip_l`、`clip_g`、`t5xxl`、`llm`、`llm_vision`、`clip_vision`、`taesd` 等，服务按角色组装 `sd_ctx_opt_set_*`。
+- 已下载与否由服务在每次 `list_models` 时按 `files` 逐项实时检查，返回 `installed`（布尔）、`kind`、`runnable`、`files_total` 与当前已落盘字节数 `approx_bytes`；下载完成后无需重启服务即可刷新为已就绪。
 
 ## 下载与校验
 
 ```powershell
-py scripts\download_models.py --list                          # 列出全部模型包
-py scripts\download_models.py --check --dest .\models         # 仅校验本地是否齐全
+py scripts\download_models.py --list                          # 列出 70 个模型包（id / 类型 / 文件数 / 大小 / 说明）
+py scripts\download_models.py --check --dest .\models         # 校验全部模型包的本地文件
+py scripts\download_models.py --check --dest .\models --models flux1-dev
 py scripts\download_models.py --dest .\models --models sd-turbo
-py scripts\download_models.py --dest .\models --models sd-turbo,flux1-schnell --source modelscope
+py scripts\download_models.py --dest .\models --models flux1-dev,qwen-image --source modelscope
+py scripts\download_models.py --dest .\models --models all    # 全量约 662 GiB
 ```
 
-脚本要求 Python 3.9+（标准库即可运行，有 `requests` 时优先使用）从 `scripts\model_files.json` 读取文件名、大小、SHA256 与 ModelScope 仓库路径，下载到 `<dest>\<rel_path>`，支持断点续传并在完成后校验大小。`--dest` 缺省时依次取环境变量 `ZSDCPP_MODELS` 或仓库根 `./models`；`--source` 可选 `modelscope`（默认）、`hf` 或 `huggingface`（后两者等价）。
+- 脚本只用 Python 标准库；读取包 `files` 列表，逐文件检查 `<dest>\<rel_path>` 的大小；缺失时从 `scripts\model_files.json` 取直链下载到临时 `.part` 文件，支持断点续传、完整大小检查与 SHA-256 校验。
+- `--source modelscope`（默认）优先使用 `https://www.modelscope.cn/models/<repo>/resolve/master/<path>`；遇到 404/401/网络失败自动切换 hf-mirror 备用链接重试。`--source hf` 则优先备用链接。
+- 每次运行都会把 70 个目录描述播种到 `<dest>\_zsd_packages\<id>\zsd_model.json`；即使模型根里没有任何权重，`zSDStudio` 模型中心与 `zsd.exe models` 也能列出全部 70 个包并显示「未下载」，选中后直接点击「下载 / 补全模型」即可下载。
+- 如果 PassByYou888 收录的模型不够用，也可自行从其他网站下载兼容 stable-diffusion.cpp 的模型套装，按 `_zsd_packages\<模型ID>\zsd_model.json` 格式放入模型根目录使用。
 
 ## 服务端行为
 
-- 启动时扫描 `<models_root>\_zsd_packages\*\zsd_model.json`，缺失或 JSON 非法时跳过并写入 `last_error`；若 `<models_root>\manifest.json` 存在则统计条目数。
-- `list_models` 返回解析后的路径、`present` 与 `missing[]`，客户端据此标注模型是否就绪；桌面工作台会按包描述中的 `model` / `diffusion_model` / `vae` / `clip_l` / `clip_g` / `t5xxl` / `llm` 逐项校验权重文件并显示「已就绪 / 未下载」。
-- `generate` 的 `model` 接受 id 或 `aliases` 中任意别名，大小写不敏感；模型文件不存在返回 `model_not_found`。
+- 启动时扫描 `<models_root>\_zsd_packages\*\zsd_model.json`，同时扫描可执行文件旁 / 上级目录、当前工作目录与 `ZSDCPP_PACKAGE_DIR` 下的 `model_packages\*.json` 全量目录；缺失权重的目录也会列出（`installed=false`），不会因本地无模型而无法启动。
+- `list_models` 返回每个包的 `installed`、`kind`、`runnable`、`files_total`、`approx_bytes` 与组件路径；模型中心据此显示「已就绪 / 未下载」。
+- `generate` / `txt2img` / `img2img` 的 `model` 接受 id 或 `aliases`；未下载的模型返回 `model_not_downloaded` 并提示下载命令；非图像生成类条目（component / video / upscaler / lora / taesd）返回 `model_not_generatable`。
+- `info` 的 `models_loaded` / `models_catalog` 为目录条目总数（70），`models_installed` 为本地已就绪数量；`zsd.exe info` 显示 `models=70`。
 - 切换模型时服务内部重建上下文（首次加载 sd-turbo 约十余秒；同一模型热运行 512×512 1 步在 GPU 上约 1.8 秒）。
+
+## 2.1.2 更新（全量模型目录与下载）
+
+- 目录从 9 包扩展到 70 包 / 142 文件（约 662.27 GiB），`scripts\refresh_catalog.py --manifest <集合 manifest.json>` 可从集合清单重建 `model_packages\` 与 `scripts\model_files.json`。
+- `scripts\download_models.py` 支持多仓库 ModelScope 直链、Batch3 中性文件名映射、hf-mirror 自动回退、SHA-256 校验与全量目录播种。
+- C++ 服务 `zsd_lf_service` 0.3.0 支持未下载目录实时状态与清晰错误码；`zSDCPP.Service.Manager` 启动前自动播种全量目录；`zSDStudio` 模型中心列出全部 70 个包（状态 / 模型 ID / 类型 / 说明），缺失模型可直接下载，非图像类条目不能设为文生图当前模型。
+- 向后兼容 2.1 的三后端（CPU / Vulkan / CUDA）与 Windows 三套 Setup；安装包仍不含任何模型权重。
 
 ## 2.1 更新（三后端与 Windows 三套 Setup）
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
-- `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成：`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
-- `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
+- `scripts\build.ps1` 可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 三批仓库下载模型，工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
-- 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。
+- 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `docs\screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。

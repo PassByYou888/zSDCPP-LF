@@ -8,7 +8,7 @@
 - Type: C++ open-source project + local IPC service + Pascal tool suite (product-oriented tool)
 - License: MIT (project code); upstream stable-diffusion.cpp MIT; runtimes keep their own licenses (see THIRD_PARTY_NOTICES.md)
 - Upstream engine: stable-diffusion.cpp commit 9496c7b (ggml-based new C API)
-- Models: 9 packages, weights hosted on ModelScope PassByYou888/sd-models series, NOT in the repo
+- Models: 70 packages / 142 files / ~662.27 GiB across 3 ModelScope repos (PassByYou888/sd-models 71, sd-models-batch2 61, sd-models-batch3 10), NOT in the repo; full catalog listed even with empty models root and downloadable from the model center / CLI
 - Showcase / downloads: https://zpascal.net/ ; GitHub / Gitee Releases
 
 ## Service
@@ -42,15 +42,19 @@
 - Workbench (v2.1): deploy\zSDStudio.exe — light illustrated LCL UI (zsd2.studio.lfm/.pas + zsd2.editor.lfm/.pas), create / jobs / model center / Z-Raster post editor, 1-4 workers (slot 0 persistent LingoFuse service + extra slots as zsd.exe children), model switch/download, third-party model hint, built-in async HTTP API (zsd2.api.pas, default 127.0.0.1:8795)
 - MCP gateway: deploy\zsd_mcp.exe — stdio or Streamable HTTP (POST /mcp, GET /health), Bearer token optional, 6 tools: zsd_status, zsd_info, zsd_list_models, zsd_generate, zsd_img2img, zsd_download_model
 - Legacy v1 UI: demos\zSDStudio (output deploy\legacy\zSDStudio.exe via pmmake)
-- Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|vulkan|cuda|pascal), scripts\build_installer.ps1 (-Variant all -Version 2.1.1), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
+- Build entries: pmmake.pms (Lazarus projects), scripts\build.ps1 (-What all|cpu|vulkan|cuda|pascal), scripts\build_installer.ps1 (-Variant all -Version 2.1.2), scripts\start_service.ps1, scripts\run_demo.ps1, scripts\test-mcp-agenthub.ps1
 - Env vars: ZSDCPP_MODELS, ZSDCPP_OUTPUT, ZSDCPP_BACKEND, ZSDCPP_PYTHON, ZSDCPP_SD_RUNTIME, ZSDCPP_LINGOFUSE_BIN, ZSDCPP_CUDA_BIN, ZSDCPP_FPC, ZSDCPP_LAZBUILD, ZSDCPP_CMAKE
 
-## Model packages (9)
+## Model packages (70 / 142 files / ~662.27 GiB)
 
-sd-turbo (default; sd; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), sd15, sdxl-turbo, sdxl-base, sd3.5-medium, z-image-turbo, flux1-schnell, flux2-klein-4b, qwen-image
-
-- Package descriptors: model_packages\*.json ; deployed copies under <models_root>\_zsd_packages\<id>\zsd_model.json
-- Downloader: scripts\download_models.py --list | --check | --dest <dir> | --source modelscope|hf|huggingface | --models id1,id2 ; manifest scripts\model_files.json
+- 9 common image packages: sd-turbo (default; 512, euler_a, steps 2, cfg 1.0, clip_skip 0, discrete), sd15, sdxl-turbo, sdxl-base, sd3.5-medium, z-image-turbo, flux1-schnell, flux2-klein-4b, qwen-image
+- 61 extended families (kind=image/video/upscaler/lora/component/taesd): flux1-dev/kontext, flux2-dev/klein-9b/klein-base-4b, flux3-klein/base, qwen-image-2.1 variants, qwen-image-edit-2509/2511, sd21, sd3.5-large, z-image, chroma/chroma1-hd/chroma1-radiance, hunyuanvideo-1.5, ltx-2.3/2.5, wan2.1/2.2, esrgan/kandinsky-imagesr/relayvsr/seedvr2/pid, moss LoRA, shared (38 components), taesd (8 decoders), etc.
+- Package descriptors: model_packages\*.json (70) ; deployed copies under <models_root>\_zsd_packages\<id>\zsd_model.json ; each has kind, files[], size_bytes and component roles; uncensored entries tagged and labeled
+- Batch3 remote neutral mapping: qwen3-vl-8b-instruct-AD-Q4_K.gguf, qwen3-vl-4b-instruct-AD-Q4_K.gguf, qwen3-4b-z-image-engineer-v4-Q8_0.gguf, moss-lora/MOSS-Image-Lora-F16.gguf, moss-lora/MOSS-Image-Lora-Alternative-1750-F16.gguf (fallback to hf-mirror if ModelScope batch3 direct link fails)
+- Model center (v2.1.2): lists 70 families / 142 files via service `list_models` (`installed`, `kind`, `runnable`, `files_total`, `approx_bytes`); missing models show 未下载 and can be downloaded in-place; all 70 descriptors are seeded into `<models_root>\_zsd_packages` before service start
+- Downloader: scripts\download_models.py --list | --check | --dest <dir> | --source modelscope|hf|huggingface | --models id1,id2|all ; manifest scripts\model_files.json (ModelScope resolve/master URL + hf-mirror fallback + sha256; batch3 neutral-name mapping; seeds all 70 descriptors on every run)
+- Catalog refresh: scripts\refresh_catalog.py --manifest <collection manifest.json> regenerates model_packages\ and scripts\model_files.json
+- Error codes: model_not_downloaded (weights missing), model_not_generatable (component/video/upscaler/lora/taesd entry)
 
 ## Verified results (2026-12-27)
 

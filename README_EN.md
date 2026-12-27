@@ -11,7 +11,7 @@
 - One-screen generation: type a prompt, pick a model, click Generate, preview the image in the desktop workbench.
 - CPU / Vulkan / CUDA backends: Windows ships three standalone Setups (CPU baseline, Vulkan, CUDA), each bundling its own runtime dependencies. No model weights are included; models are downloaded at runtime from PassByYou888's ModelScope repository, and compatible third-party stable-diffusion.cpp models can be placed in the models folder.
 - Multi-task workers: the main process drives 1–4 workers (main service plus on-demand `zsd.exe` child processes) with queueing, cancel, retry and clean shutdown with no orphan processes.
-- Model center: 9 model packages with per-file readiness checks, one-click switch, and a downloader subprocess.
+- Model center: full catalog of 70 model families / 142 files (~662 GiB); models are listed even when no weights are present locally, marked "not downloaded", and can be fetched with one click from PassByYou888's three ModelScope repositories (with hf-mirror fallback and SHA-256 verification).
 - Built-in post editor: tone (brightness, contrast, saturation, soften, vignette, grayscale), rotate/flip and style presets on top of Z.MemoryRaster; saves copies and never overwrites originals.
 - Modern light illustrated UI: version 2.1 rebuilds the Create / Jobs / Models / Editor pages with AI-generated theme art, clearer hints and model details.
 - Agent-ready: standard MCP API (stdio and Streamable HTTP), verified end to end with Z-AgentHub and usable from other MCP clients.
@@ -20,7 +20,7 @@
 
 The inference service and passthrough layer are implemented in C++; the desktop tool, CLI, MCP gateway and client library are implemented in Pascal (Lazarus/FPC). Capabilities are exposed through LingoFuse IPC, the `zsd.exe` CLI and standard MCP. See the [LingoFuse](https://github.com/PassByYou888/LingoFuse) repository for the current language matrix; verified boundary for this repository is Windows x64 (MSVC 2022 + FPC 3.2.2 + Lazarus), Linux is untested.
 
-Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.1` as `zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
+Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.2` as `zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
 
 ## Quick start
 
@@ -47,8 +47,8 @@ Async HTTP API for LLMs / agents / external programs: `zSDStudio.exe` serves an 
 
 ## Models and docs
 
-- Weights are hosted on ModelScope (`PassByYou888/sd-models` series); the repository ships package descriptors (`model_packages\*.json`) and the download manifest (`scripts\model_files.json`) only.
-- 9 packages: `sd-turbo` (default smoke model), `sd15`, `sdxl-turbo`, `sdxl-base`, `sd3.5-medium`, `z-image-turbo`, `flux1-schnell`, `flux2-klein-4b`, `qwen-image`.
+- Weights are hosted on ModelScope in three repositories (`PassByYou888/sd-models`, `sd-models-batch2`, `sd-models-batch3`, 142 files / 70 families / ~662 GiB); the repository ships 70 package descriptors (`model_packages\*.json`) and the download manifest (`scripts\model_files.json`) only. Batch 3 uses neutral remote names for five files and falls back to hf-mirror when the ModelScope direct link is unavailable.
+- 70 packages: the 9 common image models `sd-turbo` (default smoke model), `sd15`, `sdxl-turbo`, `sdxl-base`, `sd3.5-medium`, `z-image-turbo`, `flux1-schnell`, `flux2-klein-4b`, `qwen-image`, plus 61 extended families covering image generation/editing, video, upscalers, LoRA adapters, shared components and TAESD decoders.
 - Documentation: `docs/API.md`, `docs/ASYNC_HTTP_API.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_CPP.md`, `docs/MODEL_PACKAGES.md`, `docs/PASCAL_CLIENT.md`, `docs/PLATFORM_COMPATIBILITY.md`, `docs/INSTALL_WINDOWS.md`, `docs/UI_DESIGN.md`, `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/verification.md`, `docs/mcp-api.md`; Chinese README: `README.md`; machine summary: `llms.txt`.
 
 ## License
@@ -88,7 +88,7 @@ Original code in this repository is MIT licensed (`LICENSE`). Upstream stable-di
 
 - C++ 17 service: `src/zsd_lf_service.cpp` (~1,554 lines) with LingoFuse service registration, model-package scanning, parameter mapping and compile-time CPU/Vulkan/CUDA variant switch.
 - Pascal client and tools: `clients/pascal/` (types, JSON, protocol, client, service manager, LingoFuse wrapper, MCP gateway); `demos/zSDStudio2/` (modern light LCL workbench, `.lfm` + `.pas` pairs); `demos/zSDMCP/` (standalone MCP gateway); `demos/zSDStudio/` (v1 historical UI).
-- Models and downloader: 9 package descriptors in `model_packages/*.json`; `scripts/download_models.py` + `scripts/model_files.json` download and verify from ModelScope.
+- Models and downloader: 70 package descriptors in `model_packages/*.json` (142 files); `scripts/download_models.py` + `scripts/model_files.json` handle multi-repository ModelScope downloads, hf-mirror fallback, resume and SHA-256 verification.
 - Scripts and docs: `scripts/build.ps1`, `start_service.ps1`, `run_demo.ps1`, `test-mcp-agenthub.ps1`, plus product, design, architecture, verification and MCP docs under `docs/`.
 - Third party: `LF/` (LingoFuse C API and nlohmann/json single header), `third_party/stable-diffusion.cpp/include`, `LICENSES/`.
 
@@ -98,7 +98,7 @@ Original code in this repository is MIT licensed (`LICENSE`). Upstream stable-di
 - Original Pascal: ~13,500 lines (client library, MCP gateway, v2/v1 UI and `.lfm` design files; MCP gateway alone ~1,909 lines).
 - Python downloader: 1 file, ~234 lines.
 - PowerShell build/test scripts: 4 files, ~718 lines.
-- Model package descriptors: 9 JSON files.
+- Model package descriptors: 70 JSON files (142 files, ~662 GiB).
 - Third-party and generated artifacts are excluded: `LF/` and `third_party/` headers, `.lpi`, `.res`, binaries and docs.
 
 ## Hypothetical AI regeneration cost estimate
@@ -117,7 +117,7 @@ zSDStudio 2.1 Jobs page: two parallel workers completed two tasks; details show 
 
 ![zSDStudio Jobs page](docs/screenshots/zSDStudio_jobs.png)
 
-zSDStudio 2.1 Models page: readiness of the 9 model packages, details, third-party compatibility hint and download entry.
+zSDStudio 2.1 Models page: the full 70-family catalog is listed with per-package readiness (missing models shown as "not downloaded" with one-click download), package details, third-party compatibility hint and shared-component notes.
 
 ![zSDStudio Models page](docs/screenshots/zSDStudio_models.png)
 

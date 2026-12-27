@@ -17,7 +17,7 @@
 - **左侧导航（宽 208）**：「创作 / 任务队列 / 模型中心 / 后期编辑」四个入口，当前页加粗并使用强调色文字；底部显示「主进程统一调度：LingoFuse IPC 通信，zShell 管理推理与下载子进程」与版本号。
 - **创作页**：左侧白卡片为表单（提示词、负向词、模型下拉 +「模型管理」快捷入口、宽/高/步数/CFG/种子、采样器/调度器、输出目录 + 浏览、开始生成 / 重置参数、并行工作进程数 1–4 与说明）；右侧为预览卡（生成图等比居中预览、元信息行、后期编辑、打开输出目录）。点击路径：启动 → 创作页填提示词 → 选模型 → 「开始生成」→ 右侧出现结果 → 点「后期编辑」进入编辑窗。
 - **任务队列页**：左侧表格（# / 状态 / 模型 / 提示词 / 尺寸 / 用时 / 输出文件，行高 34，整行选择）；右侧预览 + 详情（参数、采样、耗时、执行槽 worker N、后端/设备、输出路径）+ 操作按钮（后期编辑所选图片 / 重试 / 取消排队 / 删除任务 / 清除已完成）。点击路径：左侧导航「任务队列」→ 点某行看详情 → 双击或点「后期编辑所选图片」→ 失败/取消任务点「重试」→ 排队中任务点「取消排队」。
-- **模型中心页**：左侧 9 个模型包表格（状态 / 模型 ID / 家族 / 说明，状态由权重文件逐项校验得出「已就绪 / 未下载」）；右侧详情、设为当前模型、下载 / 补全模型（独立子进程）、刷新列表、打开模型目录、下载进度条与滚动下载日志。点击路径：左侧导航「模型中心」→ 点选模型 → 「设为当前模型」自动回到创作页并带出默认参数；或点「下载 / 补全模型」看日志与就绪状态刷新。
+- **模型中心页**：左侧全量 70 个模型家族 / 142 个文件目录表格（状态 / 模型 ID / 类型 / 说明；状态由服务按包 `files` 清单实时校验得出「已就绪 / 未下载」，本地无模型也会完整列出并可下载）；右侧详情、设为当前模型（仅图像生成类）、下载 / 补全模型（独立子进程）、刷新列表、打开模型目录、下载进度条与滚动下载日志。点击路径：左侧导航「模型中心」→ 在列表选择任意模型（缺失模型显示「未下载」）→ 点击「下载 / 补全模型」从 ModelScope（或备用源）下载并看日志，完成后自动刷新为「已就绪」；或点「设为当前模型」自动回到创作页并带出默认参数。
 - **状态栏**：显示工作空间/模型目录或最近一次操作结果。
 
 ## 后期编辑窗 TzSDEditForm（1280×820，最小 1120×720）
@@ -41,7 +41,7 @@
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成：`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。

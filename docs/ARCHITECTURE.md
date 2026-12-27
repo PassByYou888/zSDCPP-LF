@@ -49,7 +49,7 @@ flowchart LR
 - **zShell 管理子进程**：推理服务由 `TZSDServiceManager`（`TShellRunner` + 探活）拉起；模型下载由 `TZSDCore.StartDownload` 通过 `TShellRunner` 以 `python scripts\download_models.py --dest <ModelsRoot> --models <id> --source modelscope` 执行，stdout/stderr 行进队列后由 UI 定时器抽取到「下载日志」，退出码决定是否刷新模型目录。
 - **GPU / CPU 两套变体**：`deploy\gpu\zsd_lf_service.exe`（CUDA）与 `deploy\cpu\zsd_lf_service.exe`（CPU-only）分别产出；`--backend gpu` 只选 GPU 变体，`--backend cpu` 只选 CPU 变体（CPU 变体收到 GPU 请求会以退出码 7 拒绝）。
 - **多任务并行**：并行工作进程数可选 1–4；`ConfigurePool(N, Backend)` 为每个槽分配独立 endpoint 并启动一组工作线程。GPU 2 槽实测两条任务分别由 worker 1 / worker 2 完成（seed 42 / 43）；CPU 1 槽时两条任务顺序复用 worker 1。
-- **模型切换与下载**：`list_models` 返回 9 个模型包；界面按 `<models_root>\_zsd_packages\<id>\zsd_model.json` 中声明的 `model` / `diffusion_model` / `vae` / `clip_l` / `clip_g` / `t5xxl` / `llm` 相对路径逐项检查权重是否在位，显示「已就绪 / 未下载」。切换模型会带出该包默认尺寸、步数、CFG、采样器与调度器。
+- **模型切换与下载**：`list_models` 返回全量目录 70 个模型家族 / 142 个文件（约 662 GiB），每条带 `installed`、`kind`、`runnable` 与 `files` 实时校验结果；本地没有权重也全部列出。服务启动前由 Service Manager 把 `model_packages\*.json` 播种到 `<models_root>\_zsd_packages`，服务端同时补充扫描 exe 旁 / 上级目录与工作目录的 `model_packages\`。界面按 `installed` 显示「已就绪 / 未下载」，选中缺失模型即可调用下载子进程从 ModelScope 三批仓库拉取（Batch3 中性远端名，失败自动回退 hf-mirror 并校验 SHA-256）。切换模型会带出该包默认尺寸、步数、CFG、采样器与调度器。
 - **后期编辑**：`demos/zSDStudio2/zsd2.raster.pas` 基于 Z 系光栅核心 `Z.MemoryRaster`（`TMRaster`）实现非破坏式影调（亮度 / 对比度 / 饱和度 / 柔化盒式模糊 / 暗角 / 黑白）、90° 旋转、水平 / 垂直翻转、预设风格（自然提亮、电影对比、暖调柔和、清冷通透）与 PNG/JPG 导出。编辑结果另存为副本，不覆盖生成原图；用户也可以用任何外部工具编辑 `output\` 目录中的原图。
 - **MCP 网关**：`zsd_mcp.exe` 复用 `TZSDServiceManager` / `TZSDClient` 连接同一套服务，把能力以 6 个 MCP 工具暴露给 Z-AgentHub 或其他标准 MCP 客户端；详见 `docs/mcp-api.md`。
 
@@ -77,7 +77,7 @@ flowchart LR
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.1` 生成：`zSDStudio-Setup-2.1.1-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。
