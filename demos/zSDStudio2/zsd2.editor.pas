@@ -1,7 +1,7 @@
 unit zsd2.editor;
 
-{ zSD Studio 2.0 - post editor form (LCL + Z-Raster raster core).
-  Design file: zsd2.editor.lfm (paired). }
+{ zSD Studio 2.1 - post editor form (LCL + Z-Raster raster core).
+  Design file: zsd2.editor.lfm (paired). Image-rich light theme. }
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
@@ -15,6 +15,7 @@ uses
 type
   TzSDEditForm = class(TForm)
     pnlEditHeader: TPanel;
+    imgEditBrandIcon: TImage;
     lblEditBrand: TLabel;
     lblEditFile: TLabel;
     btnEditOpen: TButton;
@@ -48,6 +49,9 @@ type
     lblEDTip: TLabel;
     lblEditInfo: TLabel;
     pnlEditCenter: TPanel;
+    lblEditHeroKicker: TLabel;
+    lblEditHeroTitle: TLabel;
+    lblEditHeroDesc: TLabel;
     imgEditCanvas: TImage;
     OpenDialog1: TOpenDialog;
     SaveDialog1: TSaveDialog;
@@ -94,26 +98,32 @@ implementation
 procedure TzSDEditForm.FormCreate(Sender: TObject);
 begin
   ZSDApplyFormChrome(Self);
-  pnlEditHeader.Color := ZClrHeader;
+  pnlEditHeader.Color := ZClrSurface;
   pnlEditSide.Color := ZClrSurfaceAlt;
   pnlEditSide.BorderStyle := bsNone;
   pnlEditCenter.Color := ZClrBg;
-  ZSDStyleLabel(lblEditBrand, ZClrText, -19, True);
-  ZSDStyleLabel(lblEditFile, ZClrMuted, -13);
-  ZSDStyleLabel(lblEDAdjustTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblEDTransformTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblEDPresetTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblEDBright, ZClrText, -13);
-  ZSDStyleLabel(lblEDContrast, ZClrText, -13);
-  ZSDStyleLabel(lblEDSat, ZClrText, -13);
-  ZSDStyleLabel(lblEDBlur, ZClrText, -13);
-  ZSDStyleLabel(lblEDVignette, ZClrText, -13);
-  ZSDStyleLabel(lblEDTip, ZClrMuted, -13);
-  ZSDStyleLabel(lblEditInfo, ZClrMuted, -13);
+  ZSDStyleLabel(lblEditBrand, ZClrText, -24, True);
+  ZSDStyleLabel(lblEditFile, ZClrMuted, -15);
+  ZSDStyleLabel(lblEDAdjustTitle, ZClrText, -18, True);
+  ZSDStyleLabel(lblEDTransformTitle, ZClrText, -18, True);
+  ZSDStyleLabel(lblEDPresetTitle, ZClrText, -18, True);
+  ZSDStyleLabel(lblEDBright, ZClrText, -16);
+  ZSDStyleLabel(lblEDContrast, ZClrText, -16);
+  ZSDStyleLabel(lblEDSat, ZClrText, -16);
+  ZSDStyleLabel(lblEDBlur, ZClrText, -16);
+  ZSDStyleLabel(lblEDVignette, ZClrText, -16);
+  ZSDStyleLabel(lblEDTip, ZClrMuted, -15);
+  ZSDStyleLabel(lblEditInfo, ZClrMuted, -15);
+  ZSDStyleLabel(lblEditHeroKicker, ZClrAccentText, -14, True);
+  ZSDStyleLabel(lblEditHeroTitle, ZClrText, -22, True);
+  ZSDStyleLabel(lblEditHeroDesc, ZClrMuted, -15);
   chkGray.Font.Name := ZUIFontName;
-  chkGray.Font.Height := -13;
+  chkGray.Font.Size := 12;
   chkGray.Font.Color := ZClrText;
   chkGray.ParentFont := False;
+  imgEditCanvas.Color := ZClrSurfaceAlt;
+  ZSDLoadArt(imgEditBrandIcon, 'ui_brand_icon.png');
+  ZSDLoadArt(imgEditCanvas, 'ui_editor_canvas.png');
   ZSDStyleSecondary(btnEditOpen);
   ZSDStyleSecondary(btnEditReset);
   ZSDStylePrimary(btnEditSave);

@@ -1,6 +1,6 @@
 program zSDStudio;
 
-{ zSDStudio 2.0 - LCL desktop workbench for the stable-diffusion.cpp Pascal toolset.
+{ zSDStudio 2.1 - LCL desktop workbench for the stable-diffusion.cpp Pascal toolset.
 
   Main process (this GUI):
     - job queue and scheduler (TZSDCore)
@@ -37,7 +37,7 @@ begin
   RequireDerivedFormResource := True;
   Application.Scaled := False;
   Application.Initialize;
-  Application.Title := 'zSD Studio — Stable Diffusion Pascal 工作台';
+  Application.Title := 'zSD Studio 2.1 — Stable Diffusion Pascal 工作台';
   try
     Application.CreateForm(TzSDStudioForm, StudioForm);
     Application.Run;

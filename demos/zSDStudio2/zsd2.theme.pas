@@ -30,6 +30,8 @@ const
   ZClrRowAlt      = TColor($00FCFAF8); // #F8FAFC
   ZClrInput       = TColor($00F9F6F3); // #F3F6F9 input fill
 
+  ZClrDivider     = TColor($00F0E7DF);
+  ZClrAccentText  = TColor($00C24812);
   ZUIFontName = 'Microsoft YaHei UI';
 
 type
@@ -38,15 +40,16 @@ type
   end;
 
 procedure ZSDApplyFormChrome(AForm: TForm);
-procedure ZSDStyleLabel(ALabel: TLabel; AColor: TColor; AHeight: Integer = -14; ABold: Boolean = False);
+procedure ZSDStyleLabel(ALabel: TLabel; AColor: TColor; AHeight: Integer = -16; ABold: Boolean = False);
 procedure ZSDStyleMemo(AMemo: TMemo; AReadOnly: Boolean = False);
 procedure ZSDStyleEdit(AEdit: TCustomEdit);
-procedure ZSDStyleGrid(AGrid: TStringGrid; ARowHeight: Integer = 34);
+procedure ZSDStyleGrid(AGrid: TStringGrid; ARowHeight: Integer = 38);
 procedure ZSDStyleCard(APanel: TPanel; ABorder: Boolean = True);
 procedure ZSDStylePrimary(ABtn: TButton);
 procedure ZSDStyleSecondary(ABtn: TButton);
 procedure ZSDStyleSide(ABtn: TButton; AActive: Boolean);
 procedure ZSDStyleCombo(ACombo: TCustomComboBox);
+function ZSDLoadArt(AImage: TImage; const AFileName: string): Boolean;
 
 implementation
 
@@ -55,7 +58,7 @@ begin
   if AForm = nil then Exit;
   AForm.Color := ZClrBg;
   AForm.Font.Name := ZUIFontName;
-  AForm.Font.Size := 10;
+  AForm.Font.Size := 12;
   AForm.Font.Color := ZClrText;
 end;
 
@@ -72,7 +75,7 @@ procedure ZSDStyleMemo(AMemo: TMemo; AReadOnly: Boolean);
 begin
   if AMemo = nil then Exit;
   AMemo.Font.Name := ZUIFontName;
-  AMemo.Font.Size := 10;
+  AMemo.Font.Size := 12;
   AMemo.Font.Color := ZClrText;
   AMemo.Color := ZClrInput;
   AMemo.BorderStyle := bsNone;
@@ -83,7 +86,7 @@ procedure ZSDStyleEdit(AEdit: TCustomEdit);
 begin
   if AEdit = nil then Exit;
   AEdit.Font.Name := ZUIFontName;
-  AEdit.Font.Size := 10;
+  AEdit.Font.Size := 12;
   AEdit.Font.Color := ZClrText;
   AEdit.Color := ZClrInput;
   AEdit.BorderStyle := bsNone;
@@ -93,7 +96,7 @@ procedure ZSDStyleGrid(AGrid: TStringGrid; ARowHeight: Integer);
 begin
   if AGrid = nil then Exit;
   AGrid.Font.Name := ZUIFontName;
-  AGrid.Font.Size := 10;
+  AGrid.Font.Size := 12;
   AGrid.Font.Color := ZClrText;
   AGrid.Color := ZClrSurface;
   AGrid.FixedColor := ZClrRowAlt;
@@ -117,38 +120,38 @@ procedure ZSDStylePrimary(ABtn: TButton);
 begin
   if ABtn = nil then Exit;
   ABtn.Font.Name := ZUIFontName;
-  ABtn.Font.Size := 10;
+  ABtn.Font.Size := 12;
   ABtn.Font.Style := [fsBold];
-  ABtn.Font.Color := ZClrAccent;
-  ABtn.Color := clBtnFace;
+  ABtn.Font.Color := clWhite;
+  ABtn.Color := ZClrAccent;
 end;
 
 procedure ZSDStyleSecondary(ABtn: TButton);
 begin
   if ABtn = nil then Exit;
   ABtn.Font.Name := ZUIFontName;
-  ABtn.Font.Size := 10;
+  ABtn.Font.Size := 12;
   ABtn.Font.Style := [];
   ABtn.Font.Color := ZClrText;
-  ABtn.Color := clBtnFace;
+  ABtn.Color := ZClrSurfaceAlt;
 end;
 
 procedure ZSDStyleSide(ABtn: TButton; AActive: Boolean);
 begin
   if ABtn = nil then Exit;
   ABtn.Font.Name := ZUIFontName;
-  ABtn.Font.Size := 11;
+  ABtn.Font.Size := 12;
   if AActive then
     begin
       ABtn.Font.Style := [fsBold];
-      ABtn.Font.Color := ZClrAccent;
-  ABtn.Color := clBtnFace;
+      ABtn.Font.Color := ZClrAccentText;
+      ABtn.Color := ZClrAccentSoft;
     end
   else
     begin
       ABtn.Font.Style := [];
       ABtn.Font.Color := ZClrText;
-  ABtn.Color := clBtnFace;
+      ABtn.Color := ZClrSurfaceAlt;
     end;
 end;
 
@@ -156,9 +159,39 @@ procedure ZSDStyleCombo(ACombo: TCustomComboBox);
 begin
   if ACombo = nil then Exit;
   ACombo.Font.Name := ZUIFontName;
-  ACombo.Font.Size := 10;
+  ACombo.Font.Size := 12;
   ACombo.Font.Color := ZClrText;
   ACombo.Color := ZClrInput;
+end;
+
+function ZSDLoadArt(AImage: TImage; const AFileName: string): Boolean;
+var
+  ExeDir, Cand: string;
+  D: array[0..3] of string;
+  I: Integer;
+begin
+  Result := False;
+  if (AImage = nil) or (AFileName = '') then Exit;
+  ExeDir := ExtractFileDir(ParamStr(0));
+  D[0] := IncludeTrailingPathDelimiter(ExeDir) + 'assets\ui_art\' + AFileName;
+  D[1] := IncludeTrailingPathDelimiter(ExtractFileDir(ExeDir)) + 'assets\ui_art\' + AFileName;
+  D[2] := IncludeTrailingPathDelimiter(GetCurrentDir) + 'assets\ui_art\' + AFileName;
+  D[3] := '';
+  for I := 0 to High(D) do
+    begin
+      Cand := D[I];
+      if (Cand <> '') and FileExists(Cand) then
+        try
+          AImage.Picture.LoadFromFile(Cand);
+          AImage.Stretch := True;
+          AImage.Proportional := True;
+          AImage.Center := True;
+          Result := True;
+          Exit;
+        except
+          Result := False;
+        end;
+    end;
 end;
 
 end.

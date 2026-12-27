@@ -13,19 +13,26 @@ unit zSDCPP.Service.Manager;
       end;
 
   Layout convention (same shape as the deploy/ folder):
+      deploy/cuda/zsd_lf_service.exe     CUDA build (also carries CPU fallback)
+      deploy/vulkan/zsd_lf_service.exe   Vulkan build (also carries CPU fallback)
+      deploy/cpu/zsd_lf_service.exe      CPU build
+      deploy/gpu/zsd_lf_service.exe      legacy alias folder for CUDA (still accepted)
+      zsd_lf_service.exe                 installed single-variant setup root
 
-      deploy/models/                  shared model directories (model.bin ...)
-      deploy/gpu/zsd_lf_service.exe   CUDA build (also carries CPU fallback)
-      deploy/cpu/zsd_lf_service.exe   CPU build
-      deploy/zsd_lf_service.exe       single-exe fallback
+  In an installed setup, zsd_lf_service.exe and all runtime DLLs of the chosen
+  variant (CPU, Vulkan or CUDA) live next to each other. An optional
+  zsd_variant.txt ("cpu" / "vulkan" / "cuda") records the installed variant.
 
   The launcher resolves everything from the demo exe's own directory:
 
-    * Backend "auto"  -> gpu variant when <dir>/gpu exists (it probes CUDA and
-                         falls back to CPU by itself), else cpu variant.
-    * Backend "gpu"   -> <dir>/gpu, else <dir>/zsd_lf_service.exe.
-    * Backend "cpu"   -> <dir>/cpu, else <dir>/zsd_lf_service.exe.
-    * Models root     -> ZSDCPP_MODELS, <dir>/models, then <dir>/../models.
+    * Backend "auto"    -> an installed single exe first, otherwise cuda, vulkan,
+                           legacy gpu, cpu (GPU variants probe their device and
+                           fall back to CPU by themselves).
+    * Backend "gpu"     -> cuda, legacy gpu, or the single installed exe.
+    * Backend "cuda"    -> cuda, legacy gpu, or the single installed exe.
+    * Backend "vulkan"  -> vulkan, or the single installed exe.
+    * Backend "cpu"     -> cpu, or the single installed exe.
+    * Models root       -> ZSDCPP_MODELS, <dir>\models, then <dir>\../models.
 
   EnsureRunning first probes for a running service (short wait); when nothing
   answers it launches the chosen exe hidden with TShellRunner, streams the
@@ -49,11 +56,11 @@ uses
 type
   TZSDServiceConfig = record
     ExePath: string;          // service executable to launch (variant chosen by discovery)
-    VariantLabel: string;     // "gpu" / "cpu" / "" label of the chosen exe
+    VariantLabel: string;     // "cuda" / "vulkan" / "cpu" / "single..." label of the chosen exe
     ModelsRoot: string;       // directory containing the model folders
-    Endpoint: string;         // LingoFuse endpoint, default ipc:ct2
+    Endpoint: string;         // LingoFuse endpoint, default ipc:zsd
     App: string;              // LingoFuse app name, default ZSD
-    Backend: string;          // auto / cpu / gpu  -> --backend
+    Backend: string;          // auto / cpu / gpu / cuda / vulkan -> --backend
     ComputeType: string;      // auto or explicit ct2 type -> --compute-type (when not auto)
     ExtraArgs: string;        // appended verbatim
     LogFile: string;          // service stdout/stderr lines are appended here
@@ -174,26 +181,9 @@ begin
 end;
 
 function EnvVarValue(const Name: string): string;
-{$IFDEF MSWINDOWS}
-var
-  buf: array[0..2047] of WideChar;
-  n: DWORD;
-  ws: WideString;
 begin
-  Result := '';
-  ws := WideString(Name);
-  n := GetEnvironmentVariableW(PWideChar(ws), @buf[0], Length(buf));
-  if (n > 0) and (n < DWORD(Length(buf))) then
-    begin
-      buf[n] := #0;
-      Result := UTF8Encode(WideString(@buf[0]));
-    end;
+  Result := Trim(SysUtils.GetEnvironmentVariable(Name));
 end;
-{$ELSE}
-begin
-  Result := '';
-end;
-{$ENDIF}
 function StripTrailingSlash(const P: string): string;
 begin
   Result := P;
@@ -216,22 +206,59 @@ begin
     Result := A + '\' + B;
 end;
 
+function InstalledVariantTag(const RootDir: string): string;
+var
+  p: string;
+  sl: TStringList;
+begin
+  Result := '';
+  p := JoinPath(RootDir, 'zsd_variant.txt');
+  if not FileExists(p) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(p);
+      if sl.Count > 0 then
+        Result := LowerCase(Trim(sl[0]));
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+  if (Result <> 'cpu') and (Result <> 'vulkan') and (Result <> 'cuda') then
+    Result := '';
+end;
+
 function ZSDFindServiceExe(const RootDir, Backend: string; out VariantLabel, Note: string): string;
 var
-  root, req: string;
+  root, req, tag: string;
   tried: string;
   function TryPick(const RelDir, RelFile, LabelName: string): string;
   var
     p: string;
   begin
     Result := '';
-    p := JoinPath(JoinPath(root, RelDir), RelFile);
+    if RelDir = '' then
+      p := JoinPath(root, RelFile)
+    else
+      p := JoinPath(JoinPath(root, RelDir), RelFile);
     tried := tried + '  ' + p + #13#10;
     if FileExists(p) then
       begin
         VariantLabel := LabelName;
         Result := p;
       end;
+  end;
+  function TrySingle: string;
+  var
+    lbl: string;
+  begin
+    lbl := 'single';
+    tag := InstalledVariantTag(root);
+    if tag <> '' then
+      lbl := 'installed-' + tag;
+    Result := TryPick('', 'zsd_lf_service.exe', lbl);
   end;
 begin
   root := RootDir;
@@ -241,23 +268,32 @@ begin
   VariantLabel := '';
   tried := '';
   Result := '';
-  if (req = 'gpu') or (req = 'cuda') then
+  if (req = 'cuda') or (req = 'gpu') then
     begin
-      Result := TryPick('gpu', 'zsd_lf_service.exe', 'gpu');
-      if Result = '' then Result := TryPick('', 'zsd_lf_service.exe', 'single');
+      Result := TryPick('cuda', 'zsd_lf_service.exe', 'cuda');
+      if Result = '' then Result := TryPick('gpu', 'zsd_lf_service.exe', 'gpu');
+      if Result = '' then Result := TrySingle;
+    end
+  else if req = 'vulkan' then
+    begin
+      Result := TryPick('vulkan', 'zsd_lf_service.exe', 'vulkan');
+      if Result = '' then Result := TrySingle;
     end
   else if req = 'cpu' then
     begin
       Result := TryPick('cpu', 'zsd_lf_service.exe', 'cpu');
-      if Result = '' then Result := TryPick('', 'zsd_lf_service.exe', 'single');
+      if Result = '' then Result := TrySingle;
     end
   else
     begin
-      // auto: prefer the CUDA variant (it probes CUDA and falls back to CPU),
-      // then the CPU variant, then a single exe.
-      Result := TryPick('gpu', 'zsd_lf_service.exe', 'gpu');
+      // auto: an installed single-variant setup has priority (it only carries
+      // one runtime and picks GPU/CPU by itself); in multi-variant deploy/ prefer
+      // CUDA, then Vulkan, then legacy gpu, then cpu.
+      Result := TrySingle;
+      if Result = '' then Result := TryPick('cuda', 'zsd_lf_service.exe', 'cuda');
+      if Result = '' then Result := TryPick('vulkan', 'zsd_lf_service.exe', 'vulkan');
+      if Result = '' then Result := TryPick('gpu', 'zsd_lf_service.exe', 'gpu');
       if Result = '' then Result := TryPick('cpu', 'zsd_lf_service.exe', 'cpu');
-      if Result = '' then Result := TryPick('', 'zsd_lf_service.exe', 'single');
     end;
   if Result <> '' then
     Note := 'resolved from ' + root + ':' + #13#10 + tried
@@ -276,15 +312,21 @@ begin
     root := ZSDExeDir;
   cands[0] := JoinPath(root, 'models');
   cands[1] := JoinPath(ExtractFileDir(root), 'models');
-  env := '';
-  env := EnvVarValue('ZSDCPP_MODELS');
+  env := Trim(EnvVarValue('ZSDCPP_MODELS'));
   if env <> '' then
     cands[2] := env
   else
     cands[2] := '';
-  for i := 0 to High(cands) do
+  // Explicit environment override wins over the default <app>\models folder.
+  if (cands[2] <> '') and DirectoryExists(cands[2]) then
+    Exit(cands[2]);
+  for i := 0 to 1 do
     if (cands[i] <> '') and DirectoryExists(cands[i]) then
       Exit(cands[i]);
+  // An explicitly configured (but not yet created) root is still reported so
+  // the download tool can populate it.
+  if cands[2] <> '' then
+    Exit(cands[2]);
   // No implicit absolute-path fallback: the caller can pass --models or set ZSDCPP_MODELS.
   Result := cands[0];
 end;

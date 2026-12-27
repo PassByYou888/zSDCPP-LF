@@ -1,13 +1,13 @@
 object zSDStudioForm: TzSDStudioForm
   Left = 60
-  Top = 30
-  Width = 1380
-  Height = 880
-  Constraints.MinHeight = 760
-  Constraints.MinWidth = 1180
-  Caption = 'zSD Studio — Stable Diffusion Pascal 工作台'
-  ClientHeight = 880
-  ClientWidth = 1380
+  Top = 20
+  Width = 1480
+  Height = 940
+  Constraints.MinHeight = 860
+  Constraints.MinWidth = 1320
+  Caption = 'zSD Studio 2.1 — Stable Diffusion Pascal 工作台'
+  ClientHeight = 940
+  ClientWidth = 1480
   Color = clWhite
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -20,50 +20,61 @@ object zSDStudioForm: TzSDStudioForm
   object pnlHeader: TPanel
     Left = 0
     Top = 0
-    Width = 1380
-    Height = 64
+    Width = 1480
+    Height = 76
     Align = alTop
     BevelOuter = bvNone
     Color = clWhite
     ParentColor = False
     TabOrder = 0
+    object imgBrandIcon: TImage
+      Left = 24
+      Top = 14
+      Width = 48
+      Height = 48
+      Center = True
+      Proportional = True
+      Stretch = True
+    end
     object lblBrand: TLabel
-      Left = 20
-      Top = 8
-      Width = 220
-      Height = 30
+      Left = 86
+      Top = 10
+      Width = 260
+      Height = 34
       Caption = 'zSD Studio'
-      Font.Height = -23
+      Font.Height = -28
       Font.Style = [fsBold]
       ParentFont = False
     end
     object lblSub: TLabel
-      Left = 20
-      Top = 40
-      Width = 420
-      Height = 16
+      Left = 88
+      Top = 46
+      Width = 520
+      Height = 20
       Caption = 'Stable Diffusion · Pascal 智能图像工作台'
       Font.Color = clGray
-      Font.Height = -13
+      Font.Height = -15
       ParentFont = False
     end
     object lblSvcState: TLabel
-      Left = 940
-      Top = 22
-      Width = 250
-      Height = 20
-      Alignment = taRightJustify
+      Left = 850
+      Top = 24
+      Width = 438
+      Height = 26
       Anchors = [akTop, akRight]
-      Caption = '正在启动工作进程…'
+      Alignment = taRightJustify
+      AutoSize = False
+      Caption = '● 正在启动工作进程…'
       Font.Color = clGray
-      Font.Height = -13
+      Font.Height = -15
       ParentFont = False
+      WordWrap = False
     end
     object btnRefreshAll: TButton
-      Left = 1216
-      Top = 16
-      Width = 140
-      Height = 32
+      Left = 1312
+      Top = 18
+      Width = 144
+      Height = 40
       Anchors = [akTop, akRight]
       Caption = '刷新状态'
       TabOrder = 0
@@ -72,89 +83,129 @@ object zSDStudioForm: TzSDStudioForm
   end
   object pnlSide: TPanel
     Left = 0
-    Top = 64
-    Width = 208
-    Height = 788
+    Top = 76
+    Width = 232
+    Height = 834
     Align = alLeft
     BevelOuter = bvNone
-    BorderStyle = bsSingle
     Color = clWhite
     ParentColor = False
     TabOrder = 1
     object lblNavTitle: TLabel
-      Left = 20
-      Top = 18
+      Left = 24
+      Top = 20
       Width = 120
-      Height = 16
+      Height = 20
       Caption = '工作区'
       Font.Color = clGray
-      Font.Height = -13
+      Font.Height = -15
       ParentFont = False
     end
     object btnNavCreate: TButton
-      Left = 16
-      Top = 46
-      Width = 176
-      Height = 42
-      Caption = '创作'
+      Left = 24
+      Top = 48
+      Width = 184
+      Height = 46
+      Caption = '✦  创作'
       TabOrder = 0
       OnClick = btnNavClick
     end
     object btnNavJobs: TButton
-      Left = 16
-      Top = 96
-      Width = 176
-      Height = 42
-      Caption = '任务队列'
+      Left = 24
+      Top = 100
+      Width = 184
+      Height = 46
+      Caption = '☰  任务队列'
       TabOrder = 1
       OnClick = btnNavClick
     end
     object btnNavModels: TButton
-      Left = 16
-      Top = 146
-      Width = 176
-      Height = 42
-      Caption = '模型中心'
+      Left = 24
+      Top = 152
+      Width = 184
+      Height = 46
+      Caption = '◈  模型中心'
       TabOrder = 2
       OnClick = btnNavClick
     end
     object btnNavEdit: TButton
-      Left = 16
-      Top = 196
-      Width = 176
-      Height = 42
-      Caption = '后期编辑'
+      Left = 24
+      Top = 204
+      Width = 184
+      Height = 46
+      Caption = '◐  后期编辑'
       TabOrder = 3
       OnClick = btnNavClick
     end
+    object pnlSideDivider: TPanel
+      Left = 24
+      Top = 270
+      Width = 184
+      Height = 1
+      BevelOuter = bvNone
+      Color = clSilver
+      ParentColor = False
+      TabOrder = 4
+    end
+    object pnlSideTip: TPanel
+      Left = 24
+      Top = 286
+      Width = 184
+      Height = 112
+      BevelOuter = bvNone
+      Color = clWhite
+      ParentColor = False
+      TabOrder = 5
+      object lblSideTip: TLabel
+        Left = 14
+        Top = 12
+        Width = 156
+        Height = 88
+        AutoSize = False
+        Caption = 'zSD Studio 2.1'#13#10'图文工作台 · 本地推理'#13#10'主进程统一调度，多工作进程并行。'
+        Font.Color = clGray
+        Font.Height = -14
+        ParentFont = False
+        WordWrap = True
+      end
+    end
+    object imgSideArt: TImage
+      Left = 24
+      Top = 416
+      Width = 184
+      Height = 184
+      Center = True
+      Proportional = True
+      Stretch = True
+    end
     object lblSideHint: TLabel
-      Left = 16
-      Top = 660
-      Width = 176
-      Height = 76
+      Left = 24
+      Top = 618
+      Width = 184
+      Height = 140
       AutoSize = False
-      Caption = '主进程统一调度：LingoFuse IPC 通信，zShell 管理推理与下载子进程。'
+      Caption = '主进程统一调度：LingoFuse IPC 通信，zShell 管理推理与下载子进程。支持 CPU / Vulkan / CUDA 三套运行时。'
       Font.Color = clGray
-      Font.Height = -13
+      Font.Height = -14
       ParentFont = False
       WordWrap = True
     end
     object lblVersion: TLabel
-      Left = 16
-      Top = 752
-      Width = 176
-      Height = 16
-      Caption = 'zSD Studio 2.0'
+      Left = 24
+      Top = 790
+      Width = 184
+      Height = 20
+      Caption = 'zSD Studio 2.1 · Pascal'
       Font.Color = clGray
-      Font.Height = -13
+      Font.Height = -14
       ParentFont = False
     end
   end
   object pnlMain: TPanel
-    Left = 208
-    Top = 64
-    Width = 1172
-    Height = 788
+    Left = 232
+    Top = 76
+    Width = 1248
+    Height = 834
     Align = alClient
     BevelOuter = bvNone
     Color = clWhite
@@ -163,338 +214,419 @@ object zSDStudioForm: TzSDStudioForm
     object pgCreate: TPanel
       Left = 0
       Top = 0
-      Width = 1172
-      Height = 788
+      Width = 1248
+      Height = 834
       Align = alClient
       BevelOuter = bvNone
       Color = clWhite
       ParentColor = False
       TabOrder = 0
       object pnlCreateForm: TPanel
-        Left = 0
-        Top = 0
-        Width = 520
-        Height = 788
-        Align = alLeft
+        Left = 14
+        Top = 14
+        Width = 576
+        Height = 806
+        Anchors = [akLeft, akTop, akBottom]
         BevelOuter = bvNone
-        BorderStyle = bsSingle
         Color = clWhite
         ParentColor = False
         TabOrder = 0
-        object lblPromptTitle: TLabel
+        object lblHeroKicker: TLabel
           Left = 24
           Top = 16
-          Width = 140
-          Height = 20
-          Caption = '提示词 Prompt'
+          Width = 220
+          Height = 18
+          Caption = 'CREATE · 文生图'
+          Font.Color = clGray
           Font.Height = -14
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblHeading: TLabel
+          Left = 24
+          Top = 36
+          Width = 220
+          Height = 30
+          Caption = '开始创作'
+          Font.Height = -23
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblCreateSub: TLabel
+          Left = 24
+          Top = 68
+          Width = 528
+          Height = 22
+          AutoSize = False
+          Caption = '输入描述，选择模型与参数；任务由多工作进程并行执行。'
+          Font.Color = clGray
+          Font.Height = -14
+          ParentFont = False
+        end
+        object lblPromptTitle: TLabel
+          Left = 24
+          Top = 102
+          Width = 220
+          Height = 22
+          Caption = '提示词 Prompt'
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
         object memoPrompt: TMemo
           Left = 24
-          Top = 42
-          Width = 470
-          Height = 108
+          Top = 128
+          Width = 528
+          Height = 104
           ScrollBars = ssVertical
           TabOrder = 0
           WordWrap = True
         end
+        object btnIdeaProduct: TButton
+          Left = 24
+          Top = 240
+          Width = 168
+          Height = 30
+          Caption = '灵感 · 产品摄影'
+          TabOrder = 1
+          OnClick = btnIdeaClick
+        end
+        object btnIdeaArt: TButton
+          Left = 204
+          Top = 240
+          Width = 168
+          Height = 30
+          Caption = '灵感 · 奇幻插画'
+          TabOrder = 2
+          OnClick = btnIdeaClick
+        end
+        object btnIdeaCity: TButton
+          Left = 384
+          Top = 240
+          Width = 168
+          Height = 30
+          Caption = '灵感 · 未来城市'
+          TabOrder = 3
+          OnClick = btnIdeaClick
+        end
         object lblNegTitle: TLabel
           Left = 24
-          Top = 162
-          Width = 200
-          Height = 20
+          Top = 282
+          Width = 260
+          Height = 22
           Caption = '负向提示词 Negative'
-          Font.Height = -14
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
         object editNegative: TEdit
           Left = 24
-          Top = 186
-          Width = 470
-          Height = 28
-          TabOrder = 1
+          Top = 308
+          Width = 528
+          Height = 30
+          TabOrder = 4
           TextHint = '不希望出现的元素（可留空）'
         end
         object lblModelTitle: TLabel
           Left = 24
-          Top = 228
+          Top = 350
           Width = 100
-          Height = 20
+          Height = 22
           Caption = '模型'
-          Font.Height = -14
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
+        object btnModelMgr: TButton
+          Left = 438
+          Top = 344
+          Width = 114
+          Height = 30
+          Caption = '模型管理'
+          TabOrder = 5
+          OnClick = btnModelMgrClick
+        end
         object comboModel: TComboBox
           Left = 24
-          Top = 250
-          Width = 354
+          Top = 376
+          Width = 528
           Height = 30
           Style = csDropDownList
-          TabOrder = 2
+          TabOrder = 6
           OnChange = comboModelChange
         end
-        object btnModelMgr: TButton
-          Left = 390
-          Top = 249
-          Width = 104
-          Height = 32
-          Caption = '模型管理'
-          TabOrder = 3
-          OnClick = btnModelMgrClick
+        object lblModelSourceHint: TLabel
+          Left = 24
+          Top = 410
+          Width = 528
+          Height = 42
+          AutoSize = False
+          Caption = '模型包由 PassByYou888 ModelScope 托管；也支持兼容 stable-diffusion.cpp 的第三方模型套装。'
+          Font.Color = clGray
+          Font.Height = -14
+          ParentFont = False
+          WordWrap = True
         end
         object lblParamsTitle: TLabel
           Left = 24
-          Top = 296
-          Width = 120
-          Height = 20
+          Top = 456
+          Width = 140
+          Height = 22
           Caption = '生成参数'
-          Font.Height = -14
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
         object lblWidth: TLabel
           Left = 24
-          Top = 326
-          Width = 44
-          Height = 18
+          Top = 488
+          Width = 28
+          Height = 20
           Caption = '宽'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object editWidth: TEdit
-          Left = 70
-          Top = 320
-          Width = 74
-          Height = 28
-          TabOrder = 4
+          Left = 58
+          Top = 482
+          Width = 92
+          Height = 30
+          TabOrder = 7
           Text = '512'
         end
         object lblHeight: TLabel
-          Left = 160
-          Top = 326
-          Width = 44
-          Height = 18
+          Left = 166
+          Top = 488
+          Width = 28
+          Height = 20
           Caption = '高'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object editHeight: TEdit
-          Left = 206
-          Top = 320
-          Width = 74
-          Height = 28
-          TabOrder = 5
+          Left = 198
+          Top = 482
+          Width = 92
+          Height = 30
+          TabOrder = 8
           Text = '512'
         end
         object lblSteps: TLabel
-          Left = 296
-          Top = 326
-          Width = 44
-          Height = 18
+          Left = 306
+          Top = 488
+          Width = 36
+          Height = 20
           Caption = '步数'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object editSteps: TEdit
-          Left = 342
-          Top = 320
-          Width = 74
-          Height = 28
-          TabOrder = 6
+          Left = 348
+          Top = 482
+          Width = 82
+          Height = 30
+          TabOrder = 9
           Text = '2'
         end
         object lblCfg: TLabel
-          Left = 24
-          Top = 366
-          Width = 44
-          Height = 18
+          Left = 446
+          Top = 488
+          Width = 32
+          Height = 20
           Caption = 'CFG'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object editCfg: TEdit
-          Left = 70
-          Top = 360
-          Width = 74
-          Height = 28
-          TabOrder = 7
+          Left = 486
+          Top = 482
+          Width = 66
+          Height = 30
+          TabOrder = 10
           Text = '1.0'
         end
         object lblSeed: TLabel
-          Left = 160
-          Top = 366
-          Width = 44
-          Height = 18
+          Left = 24
+          Top = 532
+          Width = 36
+          Height = 20
           Caption = '种子'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object editSeed: TEdit
-          Left = 206
-          Top = 360
-          Width = 110
-          Height = 28
-          TabOrder = 8
+          Left = 58
+          Top = 526
+          Width = 96
+          Height = 30
+          TabOrder = 11
           Text = '42'
         end
         object lblSampler: TLabel
-          Left = 24
-          Top = 406
-          Width = 64
-          Height = 18
+          Left = 170
+          Top = 532
+          Width = 48
+          Height = 20
           Caption = '采样器'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object comboSampler: TComboBox
-          Left = 96
-          Top = 400
-          Width = 150
+          Left = 228
+          Top = 526
+          Width = 140
           Height = 30
           Style = csDropDownList
-          TabOrder = 9
+          TabOrder = 12
         end
         object lblScheduler: TLabel
-          Left = 268
-          Top = 406
-          Width = 64
-          Height = 18
+          Left = 384
+          Top = 532
+          Width = 48
+          Height = 20
           Caption = '调度器'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object comboScheduler: TComboBox
-          Left = 338
-          Top = 400
-          Width = 156
+          Left = 440
+          Top = 526
+          Width = 112
           Height = 30
           Style = csDropDownList
-          TabOrder = 10
+          TabOrder = 13
         end
         object lblOutputTitle: TLabel
           Left = 24
-          Top = 446
+          Top = 572
           Width = 100
-          Height = 20
+          Height = 22
           Caption = '输出目录'
-          Font.Height = -14
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
         object editOutDir: TEdit
           Left = 24
-          Top = 470
-          Width = 364
-          Height = 28
-          TabOrder = 11
+          Top = 596
+          Width = 420
+          Height = 30
+          TabOrder = 14
         end
         object btnOutDir: TButton
-          Left = 396
-          Top = 469
-          Width = 98
+          Left = 456
+          Top = 596
+          Width = 96
           Height = 30
           Caption = '浏览…'
-          TabOrder = 12
+          TabOrder = 15
           OnClick = btnOutDirClick
         end
         object pnlDivider: TPanel
           Left = 24
-          Top = 520
-          Width = 470
+          Top = 638
+          Width = 528
           Height = 1
           BevelOuter = bvNone
           Color = clSilver
           ParentColor = False
-          TabOrder = 13
+          TabOrder = 16
         end
         object btnGenerate: TButton
           Left = 24
-          Top = 540
-          Width = 208
-          Height = 42
+          Top = 652
+          Width = 210
+          Height = 44
           Caption = '开始生成'
-          TabOrder = 14
+          TabOrder = 17
           OnClick = btnGenerateClick
         end
         object btnReset: TButton
-          Left = 244
-          Top = 540
-          Width = 110
-          Height = 42
+          Left = 246
+          Top = 652
+          Width = 120
+          Height = 44
           Caption = '重置参数'
-          TabOrder = 15
+          TabOrder = 18
           OnClick = btnResetClick
         end
         object lblWorkers: TLabel
           Left = 24
-          Top = 606
-          Width = 120
-          Height = 18
+          Top = 712
+          Width = 136
+          Height = 20
           Caption = '并行工作进程数'
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
         end
         object comboWorkers: TComboBox
-          Left = 150
-          Top = 600
+          Left = 174
+          Top = 706
           Width = 72
           Height = 30
           Style = csDropDownList
-          TabOrder = 16
+          TabOrder = 19
           OnChange = comboWorkersChange
         end
         object lblWorkersHint: TLabel
-          Left = 236
-          Top = 606
-          Width = 258
-          Height = 18
+          Left = 258
+          Top = 712
+          Width = 294
+          Height = 20
           Caption = '修改后自动重建工作进程池'
           Font.Color = clGray
-          Font.Height = -13
+          Font.Height = -14
           ParentFont = False
         end
         object lblCreateHint: TLabel
           Left = 24
-          Top = 652
-          Width = 470
-          Height = 96
+          Top = 750
+          Width = 528
+          Height = 46
           AutoSize = False
-          Caption = '使用说明：填写提示词后点「开始生成」，任务进入任务队列，由多个工作进程并行推理。在「任务队列」查看进度、取消排队任务、重试失败任务；完成后可一键进入「后期编辑」做影调调整、旋转或模糊并导出新图。'
+          Caption = '填写提示词后开始生成；在「任务队列」查看进度、取消排队或重试；完成后可一键进入「后期编辑」做影调调整并导出新图。'
           Font.Color = clGray
-          Font.Height = -13
+          Font.Height = -14
           ParentFont = False
           WordWrap = True
         end
       end
-      object pnlCreatePreview: TPanel
-        Left = 520
-        Top = 0
-        Width = 652
-        Height = 788
-        Align = alClient
+      object pnlPreviewCard: TPanel
+        Left = 606
+        Top = 14
+        Width = 628
+        Height = 806
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BevelOuter = bvNone
         Color = clWhite
         ParentColor = False
         TabOrder = 1
+        object lblPreviewKicker: TLabel
+          Left = 24
+          Top = 16
+          Width = 220
+          Height = 18
+          Caption = 'OUTPUT · 输出预览'
+          Font.Color = clGray
+          Font.Height = -14
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
         object lblPreviewTitle: TLabel
           Left = 24
-          Top = 18
-          Width = 220
-          Height = 24
+          Top = 36
+          Width = 240
+          Height = 30
           Caption = '生成结果预览'
-          Font.Height = -17
+          Font.Height = -23
           Font.Style = [fsBold]
           ParentFont = False
         end
         object imgPreview: TImage
           Left = 24
-          Top = 52
-          Width = 604
-          Height = 424
+          Top = 78
+          Width = 580
+          Height = 448
           Anchors = [akLeft, akTop, akRight, akBottom]
           Center = True
           Proportional = True
@@ -502,32 +634,32 @@ object zSDStudioForm: TzSDStudioForm
         end
         object lblPreviewMeta: TLabel
           Left = 24
-          Top = 490
-          Width = 604
-          Height = 96
+          Top = 542
+          Width = 580
+          Height = 170
           AutoSize = False
           Anchors = [akLeft, akRight, akBottom]
           Caption = '尚未生成。填写左侧提示词后点击「开始生成」。'
           Font.Color = clGray
-          Font.Height = -13
+          Font.Height = -15
           ParentFont = False
           WordWrap = True
         end
         object btnPreviewEdit: TButton
           Left = 24
-          Top = 604
-          Width = 148
-          Height = 38
+          Top = 732
+          Width = 160
+          Height = 42
           Anchors = [akLeft, akBottom]
           Caption = '后期编辑'
           TabOrder = 0
           OnClick = btnPreviewEditClick
         end
         object btnPreviewFolder: TButton
-          Left = 184
-          Top = 604
-          Width = 148
-          Height = 38
+          Left = 196
+          Top = 732
+          Width = 170
+          Height = 42
           Anchors = [akLeft, akBottom]
           Caption = '打开输出目录'
           TabOrder = 1
@@ -538,83 +670,116 @@ object zSDStudioForm: TzSDStudioForm
     object pgJobs: TPanel
       Left = 0
       Top = 0
-      Width = 1172
-      Height = 788
+      Width = 1248
+      Height = 834
       Align = alClient
       BevelOuter = bvNone
       Color = clWhite
       ParentColor = False
       TabOrder = 1
       Visible = False
-      object lblJobsTitle: TLabel
-        Left = 24
+      object pnlJobsHero: TPanel
+        Left = 14
         Top = 14
-        Width = 160
-        Height = 28
-        Caption = '任务队列'
-        Font.Height = -19
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object lblJobsSummary: TLabel
-        Left = 170
-        Top = 22
-        Width = 560
-        Height = 18
-        Caption = '共 0 个任务'
-        Font.Color = clGray
-        Font.Height = -13
-        ParentFont = False
+        Width = 1220
+        Height = 150
+        Anchors = [akLeft, akTop, akRight]
+        BevelOuter = bvNone
+        Color = clWhite
+        ParentColor = False
+        TabOrder = 0
+        object lblJobsTitle: TLabel
+          Left = 24
+          Top = 18
+          Width = 200
+          Height = 30
+          Caption = '任务队列'
+          Font.Height = -23
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblJobsSummary: TLabel
+          Left = 24
+          Top = 56
+          Width = 560
+          Height = 22
+          Caption = '共 0 个任务'
+          Font.Color = clGray
+          Font.Height = -15
+          ParentFont = False
+        end
+        object lblJobsDesc: TLabel
+          Left = 24
+          Top = 88
+          Width = 700
+          Height = 48
+          AutoSize = False
+          Caption = '多工作进程池并行推理；排队任务可取消，失败任务可重试，完成后可一键进入后期编辑。'
+          Font.Color = clGray
+          Font.Height = -15
+          ParentFont = False
+          WordWrap = True
+        end
+        object imgJobsHero: TImage
+          Left = 974
+          Top = 0
+          Width = 246
+          Height = 150
+          Anchors = [akTop, akRight]
+          Center = True
+          Proportional = True
+          Stretch = True
+        end
       end
       object gridJobs: TStringGrid
-        Left = 24
-        Top = 52
-        Width = 756
-        Height = 660
+        Left = 14
+        Top = 180
+        Width = 846
+        Height = 606
         Anchors = [akLeft, akTop, akRight, akBottom]
         ColCount = 7
-        DefaultRowHeight = 34
+        DefaultRowHeight = 40
         FixedCols = 0
         RowCount = 2
         Options = [goFixedVertLine, goFixedHorzLine, goHorzLine, goRangeSelect, goColSizing, goRowSelect]
-        TabOrder = 0
+        TabOrder = 1
         OnClick = gridJobsClick
         OnDblClick = gridJobsDblClick
       end
       object pnlJobsRight: TPanel
-        Left = 812
-        Top = 0
-        Width = 360
-        Height = 788
-        Align = alRight
+        Left = 872
+        Top = 180
+        Width = 362
+        Height = 610
+        Anchors = [akTop, akRight, akBottom]
         BevelOuter = bvNone
         Color = clWhite
         ParentColor = False
-        TabOrder = 1
+        TabOrder = 2
         object lblJobPreviewTitle: TLabel
           Left = 16
-          Top = 18
+          Top = 14
           Width = 220
-          Height = 24
+          Height = 26
           Caption = '所选任务预览'
-          Font.Height = -17
+          Font.Height = -19
           Font.Style = [fsBold]
           ParentFont = False
         end
         object imgJobPreview: TImage
           Left = 16
-          Top = 52
-          Width = 328
-          Height = 300
+          Top = 48
+          Width = 330
+          Height = 206
           Center = True
           Proportional = True
           Stretch = True
         end
         object memoJobDetail: TMemo
           Left = 16
-          Top = 364
-          Width = 328
-          Height = 210
+          Top = 264
+          Width = 330
+          Height = 192
           ReadOnly = True
           ScrollBars = ssVertical
           TabOrder = 0
@@ -622,8 +787,8 @@ object zSDStudioForm: TzSDStudioForm
         end
         object btnJobEdit: TButton
           Left = 16
-          Top = 588
-          Width = 328
+          Top = 468
+          Width = 330
           Height = 38
           Caption = '后期编辑所选图片'
           TabOrder = 1
@@ -631,7 +796,7 @@ object zSDStudioForm: TzSDStudioForm
         end
         object btnRetryJob: TButton
           Left = 16
-          Top = 638
+          Top = 514
           Width = 158
           Height = 34
           Caption = '重试'
@@ -639,8 +804,8 @@ object zSDStudioForm: TzSDStudioForm
           OnClick = btnRetryJobClick
         end
         object btnCancelJob: TButton
-          Left = 186
-          Top = 638
+          Left = 188
+          Top = 514
           Width = 158
           Height = 34
           Caption = '取消排队'
@@ -649,7 +814,7 @@ object zSDStudioForm: TzSDStudioForm
         end
         object btnRemoveJob: TButton
           Left = 16
-          Top = 682
+          Top = 556
           Width = 158
           Height = 34
           Caption = '删除任务'
@@ -657,8 +822,8 @@ object zSDStudioForm: TzSDStudioForm
           OnClick = btnRemoveJobClick
         end
         object btnClearDone: TButton
-          Left = 186
-          Top = 682
+          Left = 188
+          Top = 556
           Width = 158
           Height = 34
           Caption = '清除已完成'
@@ -667,87 +832,132 @@ object zSDStudioForm: TzSDStudioForm
         end
       end
       object lblJobsHint: TLabel
-        Left = 24
-        Top = 724
-        Width = 740
-        Height = 18
+        Left = 14
+        Top = 796
+        Width = 1000
+        Height = 20
         Anchors = [akLeft, akBottom]
         Caption = '点击任务查看详情；「取消排队」只对仍在排队的任务生效，运行中的任务会继续完成。'
         Font.Color = clGray
-        Font.Height = -13
+        Font.Height = -14
         ParentFont = False
       end
     end
     object pgModels: TPanel
       Left = 0
       Top = 0
-      Width = 1172
-      Height = 788
+      Width = 1248
+      Height = 834
       Align = alClient
       BevelOuter = bvNone
       Color = clWhite
       ParentColor = False
       TabOrder = 2
       Visible = False
-      object lblModelsTitle: TLabel
-        Left = 24
+      object pnlModelsHero: TPanel
+        Left = 14
         Top = 14
-        Width = 160
-        Height = 28
-        Caption = '模型中心'
-        Font.Height = -19
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object lblModelsSub: TLabel
-        Left = 24
-        Top = 48
-        Width = 720
-        Height = 18
-        Caption = '权重托管在 ModelScope；下载由独立子进程执行，完成后自动刷新可用状态。'
-        Font.Color = clGray
-        Font.Height = -13
-        ParentFont = False
-      end
-      object gridModels: TStringGrid
-        Left = 24
-        Top = 82
-        Width = 704
-        Height = 640
-        Anchors = [akLeft, akTop, akRight, akBottom]
-        ColCount = 4
-        DefaultRowHeight = 34
-        FixedCols = 0
-        RowCount = 2
-        Options = [goFixedVertLine, goFixedHorzLine, goHorzLine, goRangeSelect, goColSizing, goRowSelect]
-        TabOrder = 0
-        OnClick = gridModelsClick
-      end
-      object pnlModelsRight: TPanel
-        Left = 752
-        Top = 0
-        Width = 420
-        Height = 788
-        Align = alRight
+        Width = 1220
+        Height = 164
+        Anchors = [akLeft, akTop, akRight]
         BevelOuter = bvNone
         Color = clWhite
         ParentColor = False
+        TabOrder = 0
+        object lblModelsTitle: TLabel
+          Left = 24
+          Top = 14
+          Width = 220
+          Height = 30
+          Caption = '模型中心'
+          Font.Height = -23
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object lblModelsSub: TLabel
+          Left = 24
+          Top = 50
+          Width = 720
+          Height = 44
+          AutoSize = False
+          Caption = '内置模型包托管在 PassByYou888 ModelScope，运行时按需下载；安装包不包含任何模型权重。下载由独立子进程执行，完成后自动刷新可用状态。'
+          Font.Color = clGray
+          Font.Height = -15
+          ParentFont = False
+          WordWrap = True
+        end
+        object pnlModelHintBox: TPanel
+          Left = 24
+          Top = 104
+          Width = 740
+          Height = 46
+          BevelOuter = bvNone
+          Color = clWhite
+          ParentColor = False
+          TabOrder = 0
+          object lblModelHint: TLabel
+            Left = 12
+            Top = 6
+            Width = 716
+            Height = 36
+            AutoSize = False
+            Caption = '提示：如果 PassByYou888 收录的模型不够用，可自行前往其他网站下载兼容 stable-diffusion.cpp 的模型套装，按 zsd_model.json 目录格式放入模型目录即可使用。'
+            Font.Color = clGray
+            Font.Height = -14
+            ParentFont = False
+            WordWrap = True
+          end
+        end
+        object imgModelsHero: TImage
+          Left = 974
+          Top = 0
+          Width = 246
+          Height = 164
+          Anchors = [akTop, akRight]
+          Center = True
+          Proportional = True
+          Stretch = True
+        end
+      end
+      object gridModels: TStringGrid
+        Left = 14
+        Top = 190
+        Width = 768
+        Height = 614
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        ColCount = 4
+        DefaultRowHeight = 40
+        FixedCols = 0
+        RowCount = 2
+        Options = [goFixedVertLine, goFixedHorzLine, goHorzLine, goRangeSelect, goColSizing, goRowSelect]
         TabOrder = 1
+        OnClick = gridModelsClick
+      end
+      object pnlModelsRight: TPanel
+        Left = 794
+        Top = 190
+        Width = 440
+        Height = 614
+        Anchors = [akTop, akRight, akBottom]
+        BevelOuter = bvNone
+        Color = clWhite
+        ParentColor = False
+        TabOrder = 2
         object lblModelDescTitle: TLabel
           Left = 16
-          Top = 18
+          Top = 14
           Width = 220
-          Height = 24
+          Height = 26
           Caption = '模型详情'
-          Font.Height = -17
+          Font.Height = -19
           Font.Style = [fsBold]
           ParentFont = False
         end
         object memoModelDesc: TMemo
           Left = 16
-          Top = 52
-          Width = 388
-          Height = 180
+          Top = 48
+          Width = 404
+          Height = 256
           ReadOnly = True
           ScrollBars = ssVertical
           TabOrder = 0
@@ -755,17 +965,17 @@ object zSDStudioForm: TzSDStudioForm
         end
         object btnSetModel: TButton
           Left = 16
-          Top = 248
-          Width = 186
+          Top = 312
+          Width = 194
           Height = 36
           Caption = '设为当前模型'
           TabOrder = 1
           OnClick = btnSetModelClick
         end
         object btnDownloadModel: TButton
-          Left = 214
-          Top = 248
-          Width = 190
+          Left = 218
+          Top = 312
+          Width = 206
           Height = 36
           Caption = '下载 / 补全模型'
           TabOrder = 2
@@ -773,17 +983,17 @@ object zSDStudioForm: TzSDStudioForm
         end
         object btnRefreshModels: TButton
           Left = 16
-          Top = 292
-          Width = 186
+          Top = 356
+          Width = 194
           Height = 36
           Caption = '刷新列表'
           TabOrder = 3
           OnClick = btnRefreshModelsClick
         end
         object btnOpenModelDir: TButton
-          Left = 214
-          Top = 292
-          Width = 190
+          Left = 218
+          Top = 356
+          Width = 206
           Height = 36
           Caption = '打开模型目录'
           TabOrder = 4
@@ -791,27 +1001,27 @@ object zSDStudioForm: TzSDStudioForm
         end
         object lblDownloadTitle: TLabel
           Left = 16
-          Top = 344
+          Top = 402
           Width = 140
-          Height = 20
+          Height = 22
           Caption = '下载日志'
-          Font.Height = -14
+          Font.Height = -17
           Font.Style = [fsBold]
           ParentFont = False
         end
         object pbDownload: TProgressBar
           Left = 16
-          Top = 370
-          Width = 388
-          Height = 14
+          Top = 428
+          Width = 404
+          Height = 12
           Max = 100
           TabOrder = 5
         end
         object memoDownloadLog: TMemo
           Left = 16
-          Top = 396
-          Width = 388
-          Height = 320
+          Top = 450
+          Width = 404
+          Height = 148
           ReadOnly = True
           ScrollBars = ssVertical
           TabOrder = 6
@@ -822,9 +1032,10 @@ object zSDStudioForm: TzSDStudioForm
   end
   object stbMain: TStatusBar
     Left = 0
-    Top = 852
-    Width = 1380
-    Height = 28
+    Top = 910
+    Width = 1480
+    Height = 30
+    Align = alBottom
     Panels = <>
     SimplePanel = True
     SimpleText = '就绪'

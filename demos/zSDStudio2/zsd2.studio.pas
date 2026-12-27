@@ -1,6 +1,7 @@
 unit zsd2.studio;
 
-{ zSD Studio 2.0 - main form (LCL design file zsd2.studio.lfm paired).
+{ zSD Studio 2.1 - main form (LCL design file zsd2.studio.lfm paired).
+  Image-rich modern light UI (AI-generated wallpapers themed for the studio).
   Main process control surface: job queue, multi-worker pool (LingoFuse IPC),
   model catalog + download subprocess, and the Z-Raster post editor entry. }
 
@@ -19,6 +20,7 @@ uses
 type
   TzSDStudioForm = class(TForm)
     pnlHeader: TPanel;
+    imgBrandIcon: TImage;
     lblBrand: TLabel;
     lblSub: TLabel;
     lblSvcState: TLabel;
@@ -29,18 +31,29 @@ type
     btnNavJobs: TButton;
     btnNavModels: TButton;
     btnNavEdit: TButton;
+    pnlSideDivider: TPanel;
+    pnlSideTip: TPanel;
+    lblSideTip: TLabel;
+    imgSideArt: TImage;
     lblSideHint: TLabel;
     lblVersion: TLabel;
     pnlMain: TPanel;
     pgCreate: TPanel;
     pnlCreateForm: TPanel;
+    lblHeroKicker: TLabel;
+    lblHeading: TLabel;
+    lblCreateSub: TLabel;
     lblPromptTitle: TLabel;
     memoPrompt: TMemo;
+    btnIdeaProduct: TButton;
+    btnIdeaArt: TButton;
+    btnIdeaCity: TButton;
     lblNegTitle: TLabel;
     editNegative: TEdit;
     lblModelTitle: TLabel;
     comboModel: TComboBox;
     btnModelMgr: TButton;
+    lblModelSourceHint: TLabel;
     lblParamsTitle: TLabel;
     lblWidth: TLabel;
     editWidth: TEdit;
@@ -66,15 +79,19 @@ type
     comboWorkers: TComboBox;
     lblWorkersHint: TLabel;
     lblCreateHint: TLabel;
-    pnlCreatePreview: TPanel;
+    pnlPreviewCard: TPanel;
+    lblPreviewKicker: TLabel;
     lblPreviewTitle: TLabel;
     imgPreview: TImage;
     lblPreviewMeta: TLabel;
     btnPreviewEdit: TButton;
     btnPreviewFolder: TButton;
     pgJobs: TPanel;
+    pnlJobsHero: TPanel;
     lblJobsTitle: TLabel;
     lblJobsSummary: TLabel;
+    lblJobsDesc: TLabel;
+    imgJobsHero: TImage;
     gridJobs: TStringGrid;
     pnlJobsRight: TPanel;
     lblJobPreviewTitle: TLabel;
@@ -87,8 +104,12 @@ type
     btnClearDone: TButton;
     lblJobsHint: TLabel;
     pgModels: TPanel;
+    pnlModelsHero: TPanel;
     lblModelsTitle: TLabel;
     lblModelsSub: TLabel;
+    pnlModelHintBox: TPanel;
+    lblModelHint: TLabel;
+    imgModelsHero: TImage;
     gridModels: TStringGrid;
     pnlModelsRight: TPanel;
     lblModelDescTitle: TLabel;
@@ -113,6 +134,7 @@ type
     procedure btnOutDirClick(Sender: TObject);
     procedure btnGenerateClick(Sender: TObject);
     procedure btnResetClick(Sender: TObject);
+    procedure btnIdeaClick(Sender: TObject);
     procedure btnPreviewEditClick(Sender: TObject);
     procedure btnPreviewFolderClick(Sender: TObject);
     procedure gridJobsClick(Sender: TObject);
@@ -156,6 +178,7 @@ type
     FClosed: Boolean;
     procedure EnsureEditorForm;
     procedure ApplyTheme;
+    procedure LoadInitialArt;
     procedure ShowPage(Page: Integer);
     procedure UpdateNavStyle(Page: Integer);
     procedure UpdateHeaderState;
@@ -189,6 +212,11 @@ function SizeOfFile(const AFile: string): Int64;
 implementation
 
 {$R *.lfm}
+
+const
+  ZSDThirdPartyModelHint =
+    '其他兼容模型：如果 PassByYou888 ModelScope 收录的模型不够用，可自行前往其他网站下载兼容 stable-diffusion.cpp 的模型，' +
+    '按 zsd_model.json 目录格式放入模型目录即可使用。';
 
 function TzSDStudioForm.JsonEsc(const S: string): string;
 var
@@ -236,6 +264,9 @@ begin
   FAutoOutDir := CmdValue('outdir', '');
 
   ApplyTheme;
+  LoadInitialArt;
+  lblPreviewMeta.Caption := '示例视觉由 zSDCPP 在本机 GPU 生成；填写左侧提示词并点击「开始生成」后，这里会显示你的作品。';
+  memoJobDetail.Text := '尚未选择任务。'#13#10'任务完成后可在此查看参数并一键进入后期编辑。';
 
   memoPrompt.Text := FAutoPrompt;
   editWidth.Text := IntToStr(W);
@@ -268,12 +299,12 @@ begin
   comboWorkers.ItemIndex := FPoolWorkers - 1;
 
   gridJobs.ColWidths[0] := 44;
-  gridJobs.ColWidths[1] := 86;
-  gridJobs.ColWidths[2] := 96;
-  gridJobs.ColWidths[3] := 230;
-  gridJobs.ColWidths[4] := 82;
-  gridJobs.ColWidths[5] := 80;
-  gridJobs.ColWidths[6] := 130;
+  gridJobs.ColWidths[1] := 96;
+  gridJobs.ColWidths[2] := 112;
+  gridJobs.ColWidths[3] := 316;
+  gridJobs.ColWidths[4] := 96;
+  gridJobs.ColWidths[5] := 90;
+  gridJobs.ColWidths[6] := 92;
   gridJobs.Cells[0, 0] := '#';
   gridJobs.Cells[1, 0] := '状态';
   gridJobs.Cells[2, 0] := '模型';
@@ -284,17 +315,17 @@ begin
   gridJobs.RowCount := 2;
   gridJobs.Rows[1].Clear;
 
-  gridModels.ColWidths[0] := 86;
-  gridModels.ColWidths[1] := 132;
-  gridModels.ColWidths[2] := 110;
-  gridModels.ColWidths[3] := 340;
+  gridModels.ColWidths[0] := 88;
+  gridModels.ColWidths[1] := 140;
+  gridModels.ColWidths[2] := 102;
+  gridModels.ColWidths[3] := 428;
   gridModels.Cells[0, 0] := '状态';
   gridModels.Cells[1, 0] := '模型 ID';
   gridModels.Cells[2, 0] := '家族';
   gridModels.Cells[3, 0] := '说明';
   gridModels.RowCount := 2;
 
-  FCore := TZSDCore.Create(ZSDExeDir);
+  FCore := TZSDCore.Create(ZSDExeDir, CmdValue('models', ''));
   if FAutoOutDir <> '' then
     FCore.OutputDir := FAutoOutDir;
   editOutDir.Text := FCore.OutputDir;
@@ -317,7 +348,7 @@ end;
 procedure TzSDStudioForm.ApplyTheme;
 begin
   ZSDApplyFormChrome(Self);
-  pnlHeader.Color := ZClrHeader;
+  pnlHeader.Color := ZClrSurface;
   pnlSide.Color := ZClrSurfaceAlt;
   pnlSide.BorderStyle := bsNone;
   pnlMain.Color := ZClrBg;
@@ -325,41 +356,59 @@ begin
   pgJobs.Color := ZClrBg;
   pgModels.Color := ZClrBg;
   pnlCreateForm.Color := ZClrSurface;
-  pnlCreatePreview.Color := ZClrBg;
-  pnlJobsRight.Color := ZClrBg;
-  pnlModelsRight.Color := ZClrBg;
+  pnlPreviewCard.Color := ZClrSurface;
+  pnlJobsHero.Color := ZClrSurface;
+  pnlJobsRight.Color := ZClrSurface;
+  pnlModelsHero.Color := ZClrSurface;
+  pnlModelsRight.Color := ZClrSurface;
+  pnlSideTip.Color := ZClrAccentSoft;
+  pnlSideDivider.Color := ZClrDivider;
+  pnlDivider.Color := ZClrDivider;
+  pnlModelHintBox.Color := ZClrAccentSoft;
 
-  ZSDStyleLabel(lblBrand, ZClrText, -23, True);
-  ZSDStyleLabel(lblSub, ZClrMuted, -13);
-  ZSDStyleLabel(lblNavTitle, ZClrMuted, -13);
-  ZSDStyleLabel(lblSideHint, ZClrMuted, -13);
-  ZSDStyleLabel(lblVersion, ZClrMuted, -13);
+  ZSDStyleLabel(lblBrand, ZClrText, -28, True);
+  ZSDStyleLabel(lblSub, ZClrMuted, -15);
+  ZSDStyleLabel(lblSvcState, ZClrMuted, -15, True);
+  ZSDStyleLabel(lblNavTitle, ZClrMuted, -15);
+  ZSDStyleLabel(lblSideTip, ZClrText, -14);
+  ZSDStyleLabel(lblSideHint, ZClrMuted, -14);
+  ZSDStyleLabel(lblVersion, ZClrMuted, -14);
 
-  ZSDStyleLabel(lblPromptTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblNegTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblModelTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblParamsTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblOutputTitle, ZClrText, -14, True);
-  ZSDStyleLabel(lblWidth, ZClrText, -13);
-  ZSDStyleLabel(lblHeight, ZClrText, -13);
-  ZSDStyleLabel(lblSteps, ZClrText, -13);
-  ZSDStyleLabel(lblCfg, ZClrText, -13);
-  ZSDStyleLabel(lblSeed, ZClrText, -13);
-  ZSDStyleLabel(lblSampler, ZClrText, -13);
-  ZSDStyleLabel(lblScheduler, ZClrText, -13);
-  ZSDStyleLabel(lblWorkers, ZClrText, -13);
-  ZSDStyleLabel(lblWorkersHint, ZClrMuted, -13);
-  ZSDStyleLabel(lblCreateHint, ZClrMuted, -13);
-  ZSDStyleLabel(lblPreviewTitle, ZClrText, -17, True);
-  ZSDStyleLabel(lblPreviewMeta, ZClrMuted, -13);
-  ZSDStyleLabel(lblJobsTitle, ZClrText, -19, True);
-  ZSDStyleLabel(lblJobsSummary, ZClrMuted, -13);
-  ZSDStyleLabel(lblJobPreviewTitle, ZClrText, -17, True);
-  ZSDStyleLabel(lblJobsHint, ZClrMuted, -13);
-  ZSDStyleLabel(lblModelsTitle, ZClrText, -19, True);
-  ZSDStyleLabel(lblModelsSub, ZClrMuted, -13);
-  ZSDStyleLabel(lblModelDescTitle, ZClrText, -17, True);
-  ZSDStyleLabel(lblDownloadTitle, ZClrText, -14, True);
+  ZSDStyleLabel(lblHeroKicker, ZClrAccentText, -14, True);
+  ZSDStyleLabel(lblHeading, ZClrText, -23, True);
+  ZSDStyleLabel(lblCreateSub, ZClrMuted, -14);
+  ZSDStyleLabel(lblPromptTitle, ZClrText, -17, True);
+  ZSDStyleLabel(lblNegTitle, ZClrText, -17, True);
+  ZSDStyleLabel(lblModelTitle, ZClrText, -17, True);
+  ZSDStyleLabel(lblModelSourceHint, ZClrMuted, -14);
+  ZSDStyleLabel(lblParamsTitle, ZClrText, -17, True);
+  ZSDStyleLabel(lblOutputTitle, ZClrText, -17, True);
+  ZSDStyleLabel(lblWidth, ZClrText, -15);
+  ZSDStyleLabel(lblHeight, ZClrText, -15);
+  ZSDStyleLabel(lblSteps, ZClrText, -15);
+  ZSDStyleLabel(lblCfg, ZClrText, -15);
+  ZSDStyleLabel(lblSeed, ZClrText, -15);
+  ZSDStyleLabel(lblSampler, ZClrText, -15);
+  ZSDStyleLabel(lblScheduler, ZClrText, -15);
+  ZSDStyleLabel(lblWorkers, ZClrText, -15);
+  ZSDStyleLabel(lblWorkersHint, ZClrMuted, -14);
+  ZSDStyleLabel(lblCreateHint, ZClrMuted, -14);
+
+  ZSDStyleLabel(lblPreviewKicker, ZClrAccentText, -14, True);
+  ZSDStyleLabel(lblPreviewTitle, ZClrText, -23, True);
+  ZSDStyleLabel(lblPreviewMeta, ZClrMuted, -15);
+
+  ZSDStyleLabel(lblJobsTitle, ZClrText, -23, True);
+  ZSDStyleLabel(lblJobsSummary, ZClrMuted, -15);
+  ZSDStyleLabel(lblJobsDesc, ZClrMuted, -15);
+  ZSDStyleLabel(lblJobPreviewTitle, ZClrText, -19, True);
+  ZSDStyleLabel(lblJobsHint, ZClrMuted, -14);
+
+  ZSDStyleLabel(lblModelsTitle, ZClrText, -23, True);
+  ZSDStyleLabel(lblModelsSub, ZClrMuted, -15);
+  ZSDStyleLabel(lblModelHint, ZClrAccentText, -14);
+  ZSDStyleLabel(lblModelDescTitle, ZClrText, -19, True);
+  ZSDStyleLabel(lblDownloadTitle, ZClrText, -17, True);
 
   ZSDStyleMemo(memoPrompt, False);
   ZSDStyleMemo(memoJobDetail, True);
@@ -376,12 +425,14 @@ begin
   ZSDStyleCombo(comboSampler);
   ZSDStyleCombo(comboScheduler);
   ZSDStyleCombo(comboWorkers);
-  ZSDStyleCard(pnlCreateForm, True);
-  ZSDStyleGrid(gridJobs, 34);
-  ZSDStyleGrid(gridModels, 34);
+  ZSDStyleGrid(gridJobs, 40);
+  ZSDStyleGrid(gridModels, 40);
 
   ZSDStyleSecondary(btnRefreshAll);
   ZSDStyleSecondary(btnModelMgr);
+  ZSDStyleSecondary(btnIdeaProduct);
+  ZSDStyleSecondary(btnIdeaArt);
+  ZSDStyleSecondary(btnIdeaCity);
   ZSDStyleSecondary(btnOutDir);
   ZSDStyleSecondary(btnPreviewFolder);
   ZSDStylePrimary(btnPreviewEdit);
@@ -400,6 +451,19 @@ begin
   lblSvcState.Anchors := [akTop, akRight];
   imgPreview.Color := ZClrSurfaceAlt;
   imgJobPreview.Color := ZClrSurfaceAlt;
+  imgJobsHero.Color := ZClrBorder;
+  imgModelsHero.Color := ZClrBorder;
+  imgSideArt.Color := ZClrBorder;
+end;
+
+procedure TzSDStudioForm.LoadInitialArt;
+begin
+  ZSDLoadArt(imgBrandIcon, 'ui_brand_icon.png');
+  ZSDLoadArt(imgSideArt, 'ui_sidebar_studio.png');
+  ZSDLoadArt(imgPreview, 'ui_hero_welcome.png');
+  ZSDLoadArt(imgJobsHero, 'ui_jobs_flow.png');
+  ZSDLoadArt(imgModelsHero, 'ui_models_gallery.png');
+  ZSDLoadArt(imgJobPreview, 'ui_jobs_flow.png');
 end;
 
 function TzSDStudioForm.ModelIdOf(Idx: Integer): string;
@@ -578,6 +642,45 @@ begin
   stbMain.SimpleText := '参数已重置为默认值。';
 end;
 
+procedure TzSDStudioForm.btnIdeaClick(Sender: TObject);
+var
+  P, N: string;
+  W, H: Integer;
+begin
+  if Sender = btnIdeaProduct then
+    begin
+      P := 'a minimalist ceramic coffee cup on a warm wooden table, soft morning window light, ' +
+        'product photography, shallow depth of field, clean background, high detail';
+      N := 'text, watermark, logo, blurry, low quality';
+      W := 512; H := 512;
+      stbMain.SimpleText := '已填入灵感模板：产品摄影';
+    end
+  else if Sender = btnIdeaArt then
+    begin
+      P := 'fantasy floating island with a glowing waterfall, ancient trees, sunset clouds, ' +
+        'dreamy concept art, rich color, high detail';
+      N := 'text, watermark, low quality, blurry, deformed';
+      W := 512; H := 512;
+      stbMain.SimpleText := '已填入灵感模板：奇幻插画';
+    end
+  else
+    begin
+      P := 'futuristic eco city at golden hour, glass towers with rooftop gardens, gentle river, ' +
+        'cinematic wide shot, clean detail';
+      N := 'text, watermark, low quality, blurry';
+      W := 768; H := 512;
+      stbMain.SimpleText := '已填入灵感模板：未来城市';
+    end;
+  memoPrompt.Text := P;
+  editNegative.Text := N;
+  editWidth.Text := IntToStr(W);
+  editHeight.Text := IntToStr(H);
+  editSteps.Text := '2';
+  editCfg.Text := '1.0';
+  if comboSampler.Items.IndexOf('euler_a') >= 0 then comboSampler.ItemIndex := comboSampler.Items.IndexOf('euler_a');
+  if comboScheduler.Items.IndexOf('discrete') >= 0 then comboScheduler.ItemIndex := comboScheduler.Items.IndexOf('discrete');
+end;
+
 procedure TzSDStudioForm.SetPreviewImage(const APath, AMeta: string);
 begin
   if (APath <> '') and FileExists(APath) then
@@ -710,21 +813,21 @@ begin
   FSelectedModel := Idx;
   if (Idx < 0) or (Idx >= Length(FModels.Models)) then
     begin
-      memoModelDesc.Text := '请在左侧选择一个模型。';
+      memoModelDesc.Text := '请在左侧选择一个模型。'#13#10#13#10 + ZSDThirdPartyModelHint;
       Exit;
     end;
   M := FModels.Models[Idx];
-  S := '模型 ID：' + M.Id.Text + #13#10;
-  S := S + '名称：' + M.Name.Text + #13#10;
-  S := S + '家族：' + M.Family.Text + #13#10;
-  if ModelPresent(M) then S := S + '状态：已下载就绪' + #13#10 else S := S + '状态：未下载' + #13#10;
-  if M.Description_.Text <> '' then S := S + #13#10 + M.Description_.Text + #13#10;
+  S := '模型 ID：' + M.Id.Text + '　家族：' + M.Family.Text + #13#10;
+  S := S + '名称：' + M.Name.Text + '　';
+  if ModelPresent(M) then S := S + '已下载就绪' else S := S + '未下载';
+  if M.Description_.Text <> '' then S := S + #13#10 + M.Description_.Text;
+  S := S + #13#10;
   if (M.DefaultWidth > 0) and (M.DefaultHeight > 0) then
-    S := S + #13#10 + Format('默认尺寸：%d × %d', [M.DefaultWidth, M.DefaultHeight]) + #13#10;
+    S := S + Format('默认 %d×%d', [M.DefaultWidth, M.DefaultHeight]);
   if M.DefaultSteps > 0 then
-    S := S + Format('默认步数：%d ｜ CFG：%s', [M.DefaultSteps, FormatFloat('0.##', M.DefaultCfg)]) + #13#10;
+    S := S + Format(' ｜ %d 步 ｜ CFG %s', [M.DefaultSteps, FormatFloat('0.##', M.DefaultCfg)]);
   if M.DefaultSampler.Text <> '' then
-    S := S + '默认采样：' + M.DefaultSampler.Text;
+    S := S + ' ｜ ' + M.DefaultSampler.Text;
   if Length(M.Aliases) > 0 then
     begin
       S := S + #13#10 + '别名：';
@@ -734,8 +837,6 @@ begin
           S := S + M.Aliases[I].Text;
         end;
     end;
-  if M.Path_.Text <> '' then
-    S := S + #13#10 + '本地路径：' + M.Path_.Text;
   memoModelDesc.Text := S;
 end;
 
@@ -957,20 +1058,23 @@ begin
       Txt := Format('● 服务就绪 · %s · 工作进程 %d/%d 在线', [UpperCase(FBackend), Conn, FCore.SlotCount]);
       if Busy > 0 then Txt := Txt + Format(' · 推理中 %d', [Busy]);
       lblSvcState.Caption := Txt;
-      ZSDStyleLabel(lblSvcState, ZClrSuccess, -13, True);
+      ZSDStyleLabel(lblSvcState, ZClrSuccess, -15, True);
     end
   else if Ready > 0 then
     begin
       lblSvcState.Caption := Format('● 工作进程 %d/%d 已启动，等待连接…', [Ready, FCore.SlotCount]);
-      ZSDStyleLabel(lblSvcState, ZClrWarning, -13, True);
+      ZSDStyleLabel(lblSvcState, ZClrWarning, -15, True);
     end
   else
     begin
       Txt := '● 正在启动工作进程…';
       if (FCore.SlotCount > 0) and (FCore.Slot(0) <> nil) and (FCore.Slot(0).ErrorText <> '') then
-        Txt := '● 工作进程异常：' + Copy(FCore.Slot(0).ErrorText, 1, 60);
+        begin
+          Txt := '● 工作进程异常：' + Copy(FCore.Slot(0).ErrorText, 1, 34);
+          stbMain.SimpleText := '工作进程异常：' + FCore.Slot(0).ErrorText;
+        end;
       lblSvcState.Caption := Txt;
-      ZSDStyleLabel(lblSvcState, ZClrWarning, -13, True);
+      ZSDStyleLabel(lblSvcState, ZClrWarning, -15, True);
     end;
 end;
 
@@ -1139,8 +1243,9 @@ var
 begin
   if J = nil then
     begin
-      memoJobDetail.Text := '请选择左侧列表中的任务查看详情。';
-      imgJobPreview.Picture.Clear;
+      memoJobDetail.Text := '请选择左侧列表中的任务查看详情。'#13#10#13#10 +
+        '任务完成后可在此查看输出并一键进入后期编辑。';
+      ZSDLoadArt(imgJobPreview, 'ui_jobs_flow.png');
       Exit;
     end;
   R := J.GenResult;

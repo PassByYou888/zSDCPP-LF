@@ -38,6 +38,7 @@ type
     Command: string;
     Endpoint: string;
     App: string;
+    Backend: string;
     JsonOut: string;
     ServiceLog: string;
     NoStart: Boolean;
@@ -57,6 +58,7 @@ begin
   Command := '';
   Endpoint := ZSD_DEFAULT_ENDPOINT;
   App := ZSD_SERVICE_APP_NAME;
+  Backend := ZSD_BACKEND_AUTO;
   JsonOut := '';
   ServiceLog := '';
   NoStart := False;
@@ -84,7 +86,22 @@ begin
       Command := 'help';
       Exit;
     end;
-  Command := LowerCase(ParamStr(1));
+  Command := LowerCase(Trim(ParamStr(1)));
+  if Command = '--help' then
+    begin
+      Command := 'help';
+      Exit;
+    end;
+  if Command = '-h' then
+    begin
+      Command := 'help';
+      Exit;
+    end;
+  if Command = '/?' then
+    begin
+      Command := 'help';
+      Exit;
+    end;
   if (Command = 'raw') and (ParamCount >= 2) then
     begin
       RawApi := ParamStr(2);
@@ -104,6 +121,7 @@ begin
       v := ParamStr(i);
       if a = '--endpoint' then Endpoint := v
       else if a = '--app' then App := v
+      else if a = '--backend' then Backend := LowerCase(Trim(v))
       else if a = '--json' then JsonOut := v
       else if a = '--service-log' then ServiceLog := v
       else if a = '--timeout' then TimeoutMs := StrToIntDef(v, TimeoutMs)
@@ -134,7 +152,7 @@ end;
 
 function TCli.MakeConfig: TZSDServiceConfig;
 begin
-  Result := ZSDDefaultServiceConfig('', ZSD_BACKEND_AUTO, ServiceLog);
+  Result := ZSDDefaultServiceConfig('', Backend, ServiceLog);
   Result.Endpoint := Endpoint;
   Result.App := App;
   if ServiceLog = '' then
@@ -168,7 +186,11 @@ begin
   WriteLn('              [--init IMAGE] [--mask MASK] [--out-dir DIR] [--filename NAME]');
   WriteLn('              [--options JSON] [--json OUT.json] [--timeout MS]');
   WriteLn('  zsd_cli raw API [--body JSON] [--json OUT.json]');
-  WriteLn('  common: --endpoint ipc:zsd  --app ZSD  --no-start  --service-log FILE');
+  WriteLn('  common: --endpoint ipc:zsd  --app ZSD  --backend auto|cpu|gpu|cuda|vulkan');
+  WriteLn('          --no-start  --service-log FILE');
+  WriteLn('  models: built-in packages download from PassByYou888''s ModelScope repository at runtime.');
+  WriteLn('          If that collection is not enough, you can download models from other sites;');
+  WriteLn('          any model set compatible with stable-diffusion.cpp works.');
 end;
 
 { Runs the parsed command against a reachable service and returns the
@@ -219,6 +241,9 @@ begin
           WriteLn(Output, 'models=', models.Count);
           for i := 0 to models.Count - 1 do
             WriteLn(Output, '  ', string(models.Models[i].Summary));
+          WriteLn(Output, 'hint: missing models are downloaded at runtime from PassByYou888''s ModelScope repository.');
+          WriteLn(Output, '      If that collection is not enough, you can download compatible models from other sites;');
+          WriteLn(Output, '      any model set supported by stable-diffusion.cpp works.');
           Result := 0;
         end;
       SaveJsonOut(Cli.JsonOut, models.RawJSON);

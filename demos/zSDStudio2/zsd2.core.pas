@@ -17,7 +17,7 @@ unit zsd2.core;
 interface
 
 uses
-  Classes, SysUtils, SyncObjs, Math,
+  Classes, SysUtils, SyncObjs, Math, Process,
   Z.Core, Z.PascalStrings, Z.UPascalStrings, Z.ShellRunner,
   zSDCPP.Types, zSDCPP.Json, zSDCPP.Protocol, zSDCPP.Client, zSDCPP.Service.Manager;
 
@@ -47,6 +47,9 @@ type
   public
     Index: Integer;
     Endpoint: string;
+    AppName: string;
+    BaseDir: string;
+    Backend: string;
     Mgr: TZSDServiceManager;
     Client: TZSDClient;
     ThreadRef: TZSDWorkerThread;
@@ -101,7 +104,7 @@ type
     OutputDir: string;
     Backend: string;
     PythonExe: string;
-    constructor Create(const ABaseDir: string);
+    constructor Create(const ABaseDir: string; const AModelsOverride: string = '');
     destructor Destroy; override;
     procedure ConfigurePool(N: Integer; const ABackend: string);
     procedure StopPool;
@@ -129,6 +132,8 @@ type
   end;
 
 implementation
+
+function SetEnvW(lpName, lpValue: PWideChar): LongBool; stdcall; external 'kernel32.dll' name 'SetEnvironmentVariableW';
 
 function TZSDJob.StateText: string;
 begin
@@ -168,13 +173,203 @@ begin
   inherited Create(False);
 end;
 
+function ExtractCliField(const Text, Key: string): string;
+var
+  p, q: Integer;
+  S: string;
+begin
+  Result := '';
+  p := Pos(Key, Text);
+  if p <= 0 then Exit;
+  Inc(p, Length(Key));
+  q := Pos(#10, Copy(Text, p, MaxInt));
+  S := Copy(Text, p, MaxInt);
+  if q > 0 then S := Copy(S, 1, q - 1);
+  // stop at the next "  key=" pair on the same line
+  q := Pos('  ', S);
+  if q > 0 then S := Copy(S, 1, q - 1);
+  Result := Trim(StringReplace(S, #13, '', [rfReplaceAll]));
+end;
+
+function ExtractCliImagePath(const Text: string): string;
+var
+  p, q: Integer;
+  S: string;
+begin
+  Result := '';
+  p := Pos('image[0]=', Text);
+  if p <= 0 then Exit;
+  S := Copy(Text, p + Length('image[0]='), MaxInt);
+  q := Pos(' (', S);
+  if q > 0 then S := Copy(S, 1, q - 1);
+  q := Pos(#13, S);
+  if q > 0 then S := Copy(S, 1, q - 1);
+  q := Pos(#10, S);
+  if q > 0 then S := Copy(S, 1, q - 1);
+  Result := Trim(S);
+end;
+
+{ Runs one generation job in a dedicated zsd.exe child process.  Used by
+  extra worker slots because the Pascal LingoFuse client owns one mesh per
+  process; the child gets its own mesh + endpoint + service process. }
+procedure RunCliJob(W: TZSDWorker; J: TZSDJob);
+var
+  P: TProcess;
+  ExePath, OutText, ImgPath, Tmp: string;
+  I, ExitCode: Integer;
+  Buf: array[0..8191] of AnsiChar;
+  N: LongInt;
+  Chunk: string;
+  Be, Variant, Dev: string;
+begin
+  J.StartTick := GetTickCount64;
+  try
+    ExePath := IncludeTrailingPathDelimiter(W.BaseDir) + 'zsd.exe';
+    P := TProcess.Create(nil);
+    try
+      P.Executable := ExePath;
+      P.CurrentDirectory := W.BaseDir;
+      P.Options := [poNoConsole, poUsePipes];
+      P.Parameters.Add('gen');
+      P.Parameters.Add('--model'); P.Parameters.Add(string(J.Opts.Model));
+      P.Parameters.Add('--prompt'); P.Parameters.Add(string(J.Opts.Prompt));
+      if J.Opts.NegativePrompt <> '' then
+        begin P.Parameters.Add('--negative'); P.Parameters.Add(string(J.Opts.NegativePrompt)); end;
+      if J.Opts.HasWidth then
+        begin P.Parameters.Add('--width'); P.Parameters.Add(IntToStr(J.Opts.Width)); end;
+      if J.Opts.HasHeight then
+        begin P.Parameters.Add('--height'); P.Parameters.Add(IntToStr(J.Opts.Height)); end;
+      if J.Opts.HasSteps then
+        begin P.Parameters.Add('--steps'); P.Parameters.Add(IntToStr(J.Opts.Steps)); end;
+      if J.Opts.HasCfg then
+        begin P.Parameters.Add('--cfg'); P.Parameters.Add(FormatFloat('0.######', J.Opts.CfgScale)); end;
+      if J.Opts.HasSeed then
+        begin P.Parameters.Add('--seed'); P.Parameters.Add(IntToStr(J.Opts.Seed)); end;
+      if J.Opts.HasSampler and (J.Opts.Sampler <> '') then
+        begin P.Parameters.Add('--sampler'); P.Parameters.Add(string(J.Opts.Sampler)); end;
+      if J.Opts.HasScheduler and (J.Opts.Scheduler <> '') then
+        begin P.Parameters.Add('--scheduler'); P.Parameters.Add(string(J.Opts.Scheduler)); end;
+      if J.Opts.HasClipSkip then
+        begin P.Parameters.Add('--clip-skip'); P.Parameters.Add(IntToStr(J.Opts.ClipSkip)); end;
+      if J.Opts.HasBatchCount then
+        begin P.Parameters.Add('--batch'); P.Parameters.Add(IntToStr(J.Opts.BatchCount)); end;
+      if J.Opts.HasStrength then
+        begin P.Parameters.Add('--strength'); P.Parameters.Add(FormatFloat('0.######', J.Opts.Strength)); end;
+      if J.Opts.HasFlowShift then
+        begin P.Parameters.Add('--flow-shift'); P.Parameters.Add(FormatFloat('0.######', J.Opts.FlowShift)); end;
+      if J.Opts.HasVaeTiling and J.Opts.VaeTiling then
+        P.Parameters.Add('--vae-tiling');
+      if J.Opts.InitImage <> '' then
+        begin P.Parameters.Add('--init'); P.Parameters.Add(string(J.Opts.InitImage)); end;
+      if J.Opts.MaskImage <> '' then
+        begin P.Parameters.Add('--mask'); P.Parameters.Add(string(J.Opts.MaskImage)); end;
+      if J.Opts.OutputDir <> '' then
+        begin P.Parameters.Add('--out-dir'); P.Parameters.Add(string(J.Opts.OutputDir)); end;
+      if J.Opts.Filename <> '' then
+        begin P.Parameters.Add('--filename'); P.Parameters.Add(string(J.Opts.Filename)); end;
+      if J.Opts.RawOptionsJSON <> '' then
+        begin P.Parameters.Add('--options'); P.Parameters.Add(string(J.Opts.RawOptionsJSON)); end;
+      if W.Backend <> '' then
+        begin P.Parameters.Add('--backend'); P.Parameters.Add(W.Backend); end;
+      P.Parameters.Add('--endpoint'); P.Parameters.Add(W.Endpoint);
+      P.Parameters.Add('--app'); P.Parameters.Add(W.AppName);
+      P.Parameters.Add('--service-log');
+      P.Parameters.Add(IncludeTrailingPathDelimiter(W.BaseDir) + 'zSDStudio_worker' + IntToStr(W.Index) + '.log');
+      P.Parameters.Add('--timeout'); P.Parameters.Add('900000');
+      P.Execute;
+      OutText := '';
+      while P.Running do
+        begin
+          while P.Output.NumBytesAvailable > 0 do
+            begin
+              N := P.Output.Read(Buf, SizeOf(Buf));
+              if N > 0 then
+                begin
+                  SetLength(Chunk, N);
+                  Move(Buf[0], Chunk[1], N);
+                  OutText := OutText + Chunk;
+                end;
+            end;
+          Sleep(30);
+        end;
+      while P.Output.NumBytesAvailable > 0 do
+        begin
+          N := P.Output.Read(Buf, SizeOf(Buf));
+          if N > 0 then
+            begin
+              SetLength(Chunk, N);
+              Move(Buf[0], Chunk[1], N);
+              OutText := OutText + Chunk;
+            end;
+        end;
+      ExitCode := P.ExitStatus;
+    finally
+      P.Free;
+    end;
+    J.EndTick := GetTickCount64;
+    J.ElapsedMs := J.EndTick - J.StartTick;
+    J.GenResult := Default(TZSDGenResult);
+    ImgPath := ExtractCliImagePath(OutText);
+    Be := ExtractCliField(OutText, 'backend=');
+    Variant := ExtractCliField(OutText, 'variant=');
+    Dev := ExtractCliField(OutText, 'device=');
+    if Be <> '' then J.GenResult.Backend := TPascalString(Be);
+    if Variant <> '' then J.GenResult.BackendVariant := TPascalString(Variant);
+    if Dev <> '' then J.GenResult.Device := TPascalString(Dev);
+    if (ExitCode = 0) and (ImgPath <> '') and FileExists(ImgPath) then
+      begin
+        J.OutputPath := ImgPath;
+        J.GenResult.Ok := True;
+        J.GenResult.WallMs := J.ElapsedMs;
+        SetLength(J.GenResult.Images, 1);
+        J.GenResult.Images[0].Path_ := TPascalString(ImgPath);
+        J.State := jsDone;
+      end
+    else
+      begin
+        Tmp := Trim(OutText);
+        if Tmp = '' then Tmp := 'CLI exit code ' + IntToStr(ExitCode);
+        if Length(Tmp) > 600 then Tmp := Copy(Tmp, Length(Tmp) - 599, 600);
+        J.ErrorMessage := Tmp;
+        J.State := jsFailed;
+      end;
+  except
+    on E: Exception do
+      begin
+        J.ErrorMessage := E.ClassName + ': ' + E.Message;
+        J.State := jsFailed;
+        J.EndTick := GetTickCount64;
+        J.ElapsedMs := J.EndTick - J.StartTick;
+      end;
+  end;
+end;
+
 procedure TZSDWorkerThread.Execute;
 var
   J: TZSDJob;
   R: TZSDGenResult;
   Waited: Integer;
 begin
-  FWorker.Client := TZSDClient.Create(FWorker.Endpoint, ZSD_SERVICE_APP_NAME);
+  if FWorker.Index > 0 then
+    begin
+      // Extra slot: ready immediately, one zsd.exe child per job.
+      FWorker.Connected := True;
+      while not Terminated do
+        begin
+          if FWorker.Busy and (FWorker.CurrentJob <> nil) then
+            begin
+              J := FWorker.CurrentJob;
+              RunCliJob(FWorker, J);
+              FWorker.CurrentJob := nil;
+              FWorker.Busy := False;
+            end
+          else
+            Sleep(20);
+        end;
+      FWorker.Connected := False;
+      Exit;
+    end;
+  FWorker.Client := TZSDClient.Create(FWorker.Endpoint, FWorker.AppName);
   try
     FWorker.Connected := False;
     Waited := 0;
@@ -261,6 +456,14 @@ begin
     begin
       if Terminated then Exit;
       if FSlots[I] = nil then Continue;
+      if I > 0 then
+        begin
+          // Extra slots run one zsd.exe generation child per job (each child
+          // owns its own LingoFuse mesh/endpoint); they do not keep a
+          // long-lived service, so they are ready as soon as configured.
+          FSlots[I].ServiceReady := True;
+          Continue;
+        end;
       try
         if FSlots[I].Mgr.EnsureRunning(Msg) then
           FSlots[I].ServiceReady := True
@@ -279,7 +482,10 @@ begin
     end;
 end;
 
-constructor TZSDCore.Create(const ABaseDir: string);
+constructor TZSDCore.Create(const ABaseDir: string; const AModelsOverride: string = '');
+var
+  Cand: string;
+  WName, WVal: UnicodeString;
 begin
   inherited Create;
   BaseDir := ExcludeTrailingPathDelimiter(ABaseDir);
@@ -288,13 +494,34 @@ begin
   FDLines := TStringList.Create;
   FNextId := 1;
   FPoolSize := 0;
-  ModelsRoot := ZSDFindModelsRoot(BaseDir);
+  if Trim(AModelsOverride) <> '' then
+    ModelsRoot := ExpandFileName(Trim(AModelsOverride))
+  else
+    ModelsRoot := ZSDFindModelsRoot(BaseDir);
+  // Extra workers spawn zsd.exe children; pass the resolved models root via env.
+  WName := UTF8Decode('ZSDCPP_MODELS');
+  WVal := UTF8Decode(ModelsRoot);
+  SetEnvW(PWideChar(WName), PWideChar(WVal));
   OutputDir := IncludeTrailingPathDelimiter(BaseDir) + 'output';
   ForceDirectories(OutputDir);
   Backend := ZSD_BACKEND_AUTO;
   PythonExe := Trim(GetEnvironmentVariable('ZSDCPP_PYTHON'));
   if PythonExe = '' then
-    PythonExe := 'python';
+    begin
+      // Installed setup ships a small standard-library Python under <app>\python;
+      // dev deploy/ can carry one too. Fall back to python on PATH.
+      Cand := IncludeTrailingPathDelimiter(BaseDir) + 'python\python.exe';
+      if FileExists(Cand) then
+        PythonExe := Cand
+      else
+        begin
+          Cand := IncludeTrailingPathDelimiter(ExtractFileDir(ExcludeTrailingPathDelimiter(BaseDir))) + 'python\python.exe';
+          if FileExists(Cand) then
+            PythonExe := Cand
+          else
+            PythonExe := 'python';
+        end;
+    end;
 end;
 
 destructor TZSDCore.Destroy;
@@ -367,16 +594,29 @@ begin
     begin
       FSlots[I] := TZSDWorker.Create;
       FSlots[I].Index := I;
+      FSlots[I].BaseDir := BaseDir;
+      FSlots[I].Backend := ABackend;
       if I = 0 then
-        FSlots[I].Endpoint := ZSD_DEFAULT_ENDPOINT
+        begin
+          FSlots[I].Endpoint := ZSD_DEFAULT_ENDPOINT;
+          FSlots[I].AppName := ZSD_SERVICE_APP_NAME;
+          Cfg := ZSDDefaultServiceConfig(BaseDir, ABackend,
+            IncludeTrailingPathDelimiter(BaseDir) + 'zSDStudio_worker0.log');
+          Cfg.Endpoint := FSlots[I].Endpoint;
+          Cfg.App := FSlots[I].AppName;
+          Cfg.ModelsRoot := ModelsRoot;
+          FSlots[I].Mgr := TZSDServiceManager.Create(Cfg);
+        end
       else
-        FSlots[I].Endpoint := ZSD_DEFAULT_ENDPOINT + '.' + IntToStr(I);
-      Cfg := ZSDDefaultServiceConfig(BaseDir, ABackend,
-        IncludeTrailingPathDelimiter(BaseDir) + 'zSDStudio_worker' + IntToStr(I) + '.log');
-      Cfg.Endpoint := FSlots[I].Endpoint;
-      Cfg.App := ZSD_SERVICE_APP_NAME;
-      Cfg.ModelsRoot := ModelsRoot;
-      FSlots[I].Mgr := TZSDServiceManager.Create(Cfg);
+        begin
+          // Extra workers: LingoFuse's Pascal client keeps one mesh per
+          // process, so a second endpoint cannot be reached from this process.
+          // Each extra slot instead launches a zsd.exe child per job with its
+          // own endpoint/app/mesh, giving true parallel subprocess execution.
+          FSlots[I].Endpoint := 'ipc:zsdw' + IntToStr(I + 1);
+          FSlots[I].AppName := ZSD_SERVICE_APP_NAME + IntToStr(I);
+          FSlots[I].Mgr := nil;
+        end;
     end;
   FStarter := TZSDStarterThread.CreateSlots(FSlots);
 end;
@@ -554,7 +794,7 @@ begin
   for I := 0 to FSlotCount - 1 do
     begin
       if not FSlots[I].ServiceReady then Continue;
-      C := TZSDClient.Create(FSlots[I].Endpoint, ZSD_SERVICE_APP_NAME);
+      C := TZSDClient.Create(FSlots[I].Endpoint, FSlots[I].AppName);
       try
         if C.Connect(60) and C.WaitForApi(ZSD_API_LIST_MODELS, 8000) then
           begin
