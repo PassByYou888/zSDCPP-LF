@@ -11,16 +11,16 @@
 - One-screen generation: type a prompt, pick a model, click Generate, preview the image in the desktop workbench.
 - CPU / Vulkan / CUDA backends: Windows ships three standalone Setups (CPU baseline, Vulkan, CUDA), each bundling its own runtime dependencies. No model weights are included; models are downloaded at runtime from PassByYou888's ModelScope repository, and compatible third-party stable-diffusion.cpp models can be placed in the models folder.
 - Multi-task workers: the main process drives 1–4 workers (main service plus on-demand `zsd.exe` child processes) with queueing, cancel, retry and clean shutdown with no orphan processes.
-- Model center: full catalog of 70 model families / 142 files (~662 GiB); models are listed even when no weights are present locally, marked "not downloaded", and can be fetched with one click from PassByYou888's three ModelScope repositories (with hf-mirror fallback and SHA-256 verification).
+- Model center: full catalog of 70 model families / 142 files (~662 GiB); category filter and live keyword search (space-separated multi-term match over id, name, family, description and aliases); models are listed even when no weights are present locally, marked "not downloaded", and can be queued for background download (up to 4 concurrent tasks with per-task progress and logs) from PassByYou888's three ModelScope repositories (with hf-mirror fallback and SHA-256 verification).
 - Built-in post editor: tone (brightness, contrast, saturation, soften, vignette, grayscale), rotate/flip and style presets on top of Z.MemoryRaster; saves copies and never overwrites originals.
-- Modern light illustrated UI: version 2.1 rebuilds the Create / Jobs / Models / Editor pages with AI-generated theme art, clearer hints and model details.
+- Modern light illustrated UI: version 2.1 rebuilds the Create / Jobs / Models / Editor pages with AI-generated theme art, clearer hints and model details; 2.1.3 adds model category filtering, keyword search and a multi-task background download panel to the Model Center.
 - Agent-ready: standard MCP API (stdio and Streamable HTTP), verified end to end with Z-AgentHub and usable from other MCP clients.
 
 ## Multilingual access
 
 The inference service and passthrough layer are implemented in C++; the desktop tool, CLI, MCP gateway and client library are implemented in Pascal (Lazarus/FPC). Capabilities are exposed through LingoFuse IPC, the `zsd.exe` CLI and standard MCP. See the [LingoFuse](https://github.com/PassByYou888/LingoFuse) repository for the current language matrix; verified boundary for this repository is Windows x64 (MSVC 2022 + FPC 3.2.2 + Lazarus), Linux is untested.
 
-Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.2` as `zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
+Windows setups are generated with `scripts\build_installer.ps1 -Variant all -Version 2.1.3` as `zSDStudio-Setup-2.1.3-{CPU,Vulkan,CUDA}.exe`; see `docs/INSTALL_WINDOWS.md`.
 
 ## Quick start
 

@@ -80,6 +80,12 @@ py scripts\download_models.py --dest .\models --models all    # 全量约 662 Gi
 - `info` 的 `models_loaded` / `models_catalog` 为目录条目总数（70），`models_installed` 为本地已就绪数量；`zsd.exe info` 显示 `models=70`。
 - 切换模型时服务内部重建上下文（首次加载 sd-turbo 约十余秒；同一模型热运行 512×512 1 步在 GPU 上约 1.8 秒）。
 
+## 2.1.3 更新（模型分类搜索与多任务后台下载）
+
+- 模型中心对 70 个包提供分类筛选（image / video / upscaler / lora / component / taesd）与关键词搜索（ID / 名称 / 家族 / 说明 / 别名，空格分词全匹配），筛选结果实时更新并显示 `显示 N / 70 个模型`。
+- 后台下载支持最多 4 个模型同时进行（每个任务独立 `zShell` 子进程、进度解析与日志），任务列表可逐个切换查看；已完成任务可一键清理，下载完成自动触发模型列表刷新。
+- `scripts\download_models.py` 新增按目标文件粒度的跨进程锁（锁文件放在系统临时目录），防止多个模型并发下载复用的共享组件时相互覆盖；目录播种改为原子替换写入。已实测 `esrgan` + `moss-nsfw-uncensored-lora` 同时后台下载、二次运行断点续传成功、3 进程锁串行化。
+
 ## 2.1.2 更新（全量模型目录与下载）
 
 - 目录从 9 包扩展到 70 包 / 142 文件（约 662.27 GiB），`scripts\refresh_catalog.py --manifest <集合 manifest.json>` 可从集合清单重建 `model_packages\` 与 `scripts\model_files.json`。
@@ -91,7 +97,7 @@ py scripts\download_models.py --dest .\models --models all    # 全量约 662 Gi
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 三批仓库下载模型，工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.3` 生成：`zSDStudio-Setup-2.1.3-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 三批仓库下载模型，工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `docs\screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。

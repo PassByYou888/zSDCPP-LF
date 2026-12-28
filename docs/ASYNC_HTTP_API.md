@@ -42,7 +42,7 @@
 无需鉴权。返回服务版本、API 版本、队列统计、worker 池状态与后端：
 
 ```json
-{"ok":true,"service":"zSDStudio","version":"2.1.2","api_version":"1.0.0",
+{"ok":true,"service":"zSDStudio","version":"2.1.3","api_version":"1.0.0",
  "address":"http://127.0.0.1:8795","auth":false,
  "queue":{"total":0,"queued":0,"running":0,"done":0,"failed":0,"cancelled":0},
  "workers":{"total":2,"ready":2,"connected":2,"busy":0},"backend":"cuda","requests":1}

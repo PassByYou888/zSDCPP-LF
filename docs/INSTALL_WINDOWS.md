@@ -2,15 +2,15 @@
 
 zSD Studio 提供三套 Windows x64 安装程序（Inno Setup 7，按用户安装，默认无需管理员权限）：
 
-- `zSDStudio-Setup-2.1.2-CPU.exe`：任意 Windows 10/11 x64；随包 stable-diffusion.cpp CPU 基线 + ggml CPU 变体；最通用，没有独立显卡也能用。
-- `zSDStudio-Setup-2.1.2-Vulkan.exe`：支持 Vulkan 的显卡（NVIDIA / AMD / Intel）；在 CPU 基线之上带 `ggml-vulkan.dll` + `vulkan-1.dll`；需要显卡驱动提供 Vulkan，探测不到设备时可回落 CPU。
-- `zSDStudio-Setup-2.1.2-CUDA.exe`：NVIDIA 显卡（Pascal 及以上）；在 CPU 基线之上带 `ggml-cuda.dll` + CUDA 12 运行库 DLL；不需要安装 CUDA Toolkit，但需要较新的 NVIDIA 驱动，探测不到设备时可回落 CPU。
+- `zSDStudio-Setup-2.1.3-CPU.exe`：任意 Windows 10/11 x64；随包 stable-diffusion.cpp CPU 基线 + ggml CPU 变体；最通用，没有独立显卡也能用。
+- `zSDStudio-Setup-2.1.3-Vulkan.exe`：支持 Vulkan 的显卡（NVIDIA / AMD / Intel）；在 CPU 基线之上带 `ggml-vulkan.dll` + `vulkan-1.dll`；需要显卡驱动提供 Vulkan，探测不到设备时可回落 CPU。
+- `zSDStudio-Setup-2.1.3-CUDA.exe`：NVIDIA 显卡（Pascal 及以上）；在 CPU 基线之上带 `ggml-cuda.dll` + CUDA 12 运行库 DLL；不需要安装 CUDA Toolkit，但需要较新的 NVIDIA 驱动，探测不到设备时可回落 CPU。
 
 三套安装包都**不包含任何模型权重**，只带软件、推理运行时和模型下载工具。
 
 ## 1. 安装
 
-1. 下载并运行对应变体的 `zSDStudio-Setup-2.1.2-<CPU|Vulkan|CUDA>.exe`。
+1. 下载并运行对应变体的 `zSDStudio-Setup-2.1.3-<CPU|Vulkan|CUDA>.exe`。
 2. 按向导接受默认安装目录（按用户安装时为 `%LOCALAPPDATA%\Programs\zSD Studio`）或自行选择。
 3. 安装完成后可从开始菜单或桌面快捷方式启动 `zSD Studio`。
 4. 同一台机器切换变体时，直接运行另一套安装程序覆盖安装即可；`models` 目录不会被卸载或删除。
@@ -30,11 +30,12 @@ zSD Studio 提供三套 Windows x64 安装程序（Inno Setup 7，按用户安�
 
 打开 `zSD Studio` 后，点击左侧「模型中心」：
 
-1. 在模型列表中选择要用的模型（首次推荐 `sd-turbo`，512×512、1~4 步即可出图）。
-2. 点击「下载 / 补全模型」，工具会在后台启动独立子进程，通过内嵌 Python 从 **PassByYou888 的三批 ModelScope 仓库**（`sd-models` / `sd-models-batch2` / `sd-models-batch3`，遇到不可达时自动回退 hf-mirror）按需下载，并在日志区显示进度、校验大小与 SHA-256。
-3. 下载完成后状态变为「已就绪」，点击「设为当前模型」，回到「创作」页填写提示词并点击「开始生成」。
+1. 通过表格上方的「分类」下拉框按类型筛选（全部类型 / 图像生成 / 编辑 / 视频生成 / 超分 / 放大 / LoRA 适配 / 共享组件 / TAESD 预览），或在「搜索」框输入模型 ID、名称或关键词（支持空格分词）实时过滤；右侧显示「显示 N / 70 个模型」，点「清空」恢复全部。
+2. 在筛选后的列表中选择要用的模型（首次推荐 `sd-turbo`，512×512、1~4 步即可出图）。
+3. 点击「加入后台下载」，工具会在后台启动独立子进程，通过内嵌 Python 从 **PassByYou888 的三批 ModelScope 仓库**（`sd-models` / `sd-models-batch2` / `sd-models-batch3`，遇到不可达时自动回退 hf-mirror）按需下载；可连续点击多个模型，最多同时下载 4 个，在「后台下载任务」列表切换查看每个任务的实时进度与日志（断点续传、大小与 SHA-256 校验）。
+4. 下载完成后状态变为「已就绪」，点击「设为当前模型」，回到「创作」页填写提示词并点击「开始生成」；已完成的任务记录可点「清理已完成」清空。
 
-内置全量目录共 **70 个模型家族 / 142 个文件（约 662 GiB）**，本地没有权重时也会全部列出并标记「未下载」，选中任意模型即可点击「下载 / 补全模型」。按类型分为图像生成/编辑、视频生成、超分/放大、LoRA 适配、共享组件库与 TAESD 预览；常用 9 个图像生成包：`sd-turbo`（默认）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`。脱敏模型在名称与说明中明确标注，下载前请自行确认适用性。
+内置全量目录共 **70 个模型家族 / 142 个文件（约 662 GiB）**，本地没有权重时也会全部列出并标记「未下载」，选中任意模型即可点击「加入后台下载」。按类型分为图像生成/编辑、视频生成、超分/放大、LoRA 适配、共享组件库与 TAESD 预览；常用 9 个图像生成包：`sd-turbo`（默认）、`sd15`、`sdxl-turbo`、`sdxl-base`、`sd3.5-medium`、`z-image-turbo`、`flux1-schnell`、`flux2-klein-4b`、`qwen-image`。脱敏模型在名称与说明中明确标注，下载前请自行确认适用性。
 
 ### 使用第三方模型
 
@@ -53,7 +54,7 @@ cd "$env:LOCALAPPDATA\Programs\zSD Studio"
 
 - **创作**：填写提示词、负向提示词，选择模型、尺寸、步数、CFG、采样器、调度器与并行工作进程数（1–4），点击「开始生成」。
 - **任务队列**：查看每个任务的排队/运行/完成状态、耗时、执行槽与输出文件；支持后期编辑所选图片、重试、取消排队、删除与清除已完成。
-- **模型中心**：查看全量 70 个模型包（状态 / 模型 ID / 类型 / 说明）的就绪状态；本地未下载的模型直接显示并可点击「下载 / 补全模型」，支持设置当前模型（仅图像生成类）、刷新列表与打开模型目录。
+- **模型中心**：查看全量 70 个模型包（状态 / 模型 ID / 类型 / 说明）的就绪状态，支持按分类筛选和关键词搜索；本地未下载的模型直接显示并可点击「加入后台下载」，支持多个模型并发后台下载、逐个查看进度与日志、清理已完成记录、设置当前模型（仅图像生成类）、刷新列表与打开模型目录。
 - **后期编辑**：基于 Z 系光栅核心 `Z.MemoryRaster` 的独立工作台，支持亮度、对比度、饱和度、柔化、暗角、黑白、旋转翻转与四组快捷风格预设；「保存副本 / 另存为」不会覆盖原图。
 
 主窗口是唯一控制面，内部通过 LingoFuse IPC 启动并管理 1–4 个推理子进程与下载子进程；退出工作台时会回收全部子进程。
@@ -102,7 +103,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -What all
 
 # 2) 生成内嵌 Python 与安装包
 pwsh -File scripts\make_embedded_python.ps1 -Source <Python 目录> -Dest deploy\python
-pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.2
+pwsh -File scripts\build_installer.ps1 -Variant all -Version 2.1.3
 ```
 
-产物位于 `dist\`：`zSDStudio-Setup-2.1.2-CPU.exe`、`zSDStudio-Setup-2.1.2-Vulkan.exe`、`zSDStudio-Setup-2.1.2-CUDA.exe`。打包脚本会对每个 stage 做硬性检查：不得包含 `.safetensors / .gguf / .ckpt / .pt / .pth / .onnx / .bin` 或 `models\` 路径下的任何权重文件。
+产物位于 `dist\`：`zSDStudio-Setup-2.1.3-CPU.exe`、`zSDStudio-Setup-2.1.3-Vulkan.exe`、`zSDStudio-Setup-2.1.3-CUDA.exe`。打包脚本会对每个 stage 做硬性检查：不得包含 `.safetensors / .gguf / .ckpt / .pt / .pth / .onnx / .bin` 或 `models\` 路径下的任何权重文件。

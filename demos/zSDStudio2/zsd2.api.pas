@@ -1100,7 +1100,7 @@ begin
   D := FCore.CountState(jsDone);
   F := FCore.CountState(jsFailed);
   C := FCore.CountState(jsCancelled);
-  Result := '{"ok":true,"service":"zSDStudio","version":"2.1.1","api_version":' +
+  Result := '{"ok":true,"service":"zSDStudio","version":"2.1.3","api_version":' +
     JsonStr(C_ZSD_API_VERSION) + ',"address":' + JsonStr(Address) +
     ',"auth":' + BoolToStr(FToken <> '', 'true', 'false') +
     ',"queue":{"total":' + IntToStr(Q + R + D + F + C) +

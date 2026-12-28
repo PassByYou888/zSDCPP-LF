@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp-agenthub.ps1 -Backend 
 
 - 后端变体扩展为 `-DZSDCPP_BACKEND=cpu|vulkan|cuda`（`gpu` 作为 `cuda` 别名）；`zsd_lf_service` 的 `info` 返回 `backend_variant`、`device`、`cuda_device_count`、`vulkan_device_count`、`available_backends`；请求不可用后端时退出码为 7，不静默降级。
 - `scripts\build.ps1` 现可构建 CPU / Vulkan / CUDA 三套运行时到 `deploy\cpu`、`deploy\vulkan`、`deploy\cuda`（各自带齐 ggml / CUDA 或 Vulkan 运行库）；`deploy` 根目录保留公共 Pascal 工具与 LingoFuse 运行时。
-- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成：`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
+- Windows 安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.3` 生成：`zSDStudio-Setup-2.1.3-{CPU,Vulkan,CUDA}.exe`，per-user 安装、不要求管理员；均不含任何模型权重，保留已有 `models\`；内嵌自足 Python 下载器，运行期从 PassByYou888 的 ModelScope 下载模型；工具内同时提示用户可自行下载兼容 stable-diffusion.cpp 的第三方模型放入模型目录。
 - `zSDStudio` 2.1：浅色图文界面重构（AI 主题插画 + 品牌图标 + 模型中心第三方模型提示 + 状态栏修复）。多工作任务槽：槽 0 为持久 LingoFuse 服务，槽 1–3 每个任务拉起独立 `zsd.exe` 子进程（独立 endpoint/app/LingoFuse mesh），避免 Pascal 客户端单进程单 mesh 的限制；自检达到 `2/2 就绪 · 2 在线`，两条任务分别在 worker 1 / worker 2 完成。
 - 三后端实测（2026-12-27）：CPU 环境 `wall_ms=24828`；CUDA 环境（GPU）`wall_ms=14485`；Vulkan 环境 `wall_ms=29672`（sd-turbo 512×512 steps=1 cfg=1 seed=42）。
 - 安装说明见 `INSTALL_WINDOWS.md`；最新截图见 `screenshots\zSDStudio_{main,jobs,models,editor,edit_film}.png`。
@@ -65,3 +65,12 @@ powershell -ExecutionPolicy Bypass -File scripts\test-mcp-agenthub.ps1 -Backend 
 - Studio 自动演示（2026-12-28 03:31，CUDA，1 worker，模型根只含 sd-turbo）：模型中心显示 `models_count=70`，sd-turbo 就绪、其余显示「未下载」且「下载 / 补全模型」按钮可见；两条任务完成（12469 ms / 15907 ms）；后期编辑 film 导出 538,538 B；主窗 / 任务队列 / 模型中心 / 后期编辑截图已同步 `docs\screenshots\`。
 
 - 2.1.2 最新截图（主工作台 / 任务队列 / 模型中心 / 后期编辑 / 后期成片）已同步到 `docs/screenshots/`，并已推送 zpascal.net 图库；GitHub 与 Gitee 的 `main` 分支均可读取对应截图文件。
+
+## 2.1.3 更新（模型分类搜索与多任务后台下载）
+
+- 编译验证：`lazbuild.exe -B demos\zSDStudio2\zSDStudio.lpi` 通过，产出 `deploy\zSDStudio.exe`（14,524,928 B，2026-12-28 包含 `PollDownloads` 非阻塞回收与演示截图能力）。
+- 筛选 / 搜索验证：`--auto` 自动演示中把分类设为「视频生成」、搜索设为 `wan`，`filter_video_wan_count=5`（`display 5 / 70`），截图 `docs\screenshots\zSDStudio_models_filter.png`；默认全部类型显示 70 / 70，类型列「图像生成 / 编辑」完整显示。
+- 并发后台下载核心实测：独立控制台自测程序调用 `TZSDCore`，同时启动 `esrgan`（33.52 MB）与 `moss-nsfw-uncensored-lora`（141.84 MB）两个下载任务；重复启动同一模型被拒绝；进度随输出实时更新，两个任务最终均为 `done 100% exit=0`；二次运行验证 `.part` 断点续传完成；`PollDownloads` 轮询负责非阻塞回收子进程并触发完成状态。日志保存在本机临时目录（未入库）。
+- 跨进程锁验证：3 个 Python 进程同时对同一目标文件调用 `download_models.py` 的 `file_lock`，执行记录严格为 `start/end/start/end/start/end`，无重叠；锁文件位于系统临时目录 `zsd_download_locks`，模型目录无 `.lock` 残留。
+- UI 演示截图：`--auto-ui --models=<空权重模型根> --auto-downloads=esrgan,moss-nsfw-uncensored-lora` 在模型中心捕获「后台下载任务（2 运行 / 2 总计）」，esrgan 6% 与 moss 0% 同时运行并显示所选任务日志，截图 `docs/screenshots/zSDStudio_models_downloads.png`；随后再次运行 `--auto` 恢复主工作台 / 任务队列 / 模型中心 / 后期编辑截图。
+- 2.1.3 最新截图（主工作台 / 任务队列 / 模型中心 / 分类搜索 / 并发下载任务 / 后期编辑 / 后期成片）已同步到 `docs/screenshots/`。

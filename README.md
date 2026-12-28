@@ -11,9 +11,9 @@
 - 一句话出图：在 `zSDStudio` 填提示词、选模型、点「开始生成」，就能在桌面看到结果，不要求会写代码。
 - CPU / Vulkan / CUDA 三套后端：Windows 提供三套独立 Setup（CPU 基线、Vulkan、CUDA），各自带齐运行时依赖；安装包不含任何模型权重，运行期按需从 PassByYou888 的 ModelScope 下载，也支持放置兼容 stable-diffusion.cpp 的第三方模型。
 - 多任务并行：主进程统一调度 1–4 个工作进程（主服务 + 按需拉起的 `zsd.exe` 子进程），任务可排队、取消、重试，退出时回收全部子进程。
-- 模型中心：内置全量目录 70 个模型家族 / 142 个文件（约 662 GiB，含图像生成、视频生成、超分、LoRA、共享组件与 TAESD）；本地没有权重也会列出并标注「未下载」，选中后一键调用下载子进程从 PassByYou888 的三批 ModelScope 仓库拉取，完成后自动刷新为「已就绪」。
+- 模型中心：内置全量目录 70 个模型家族 / 142 个文件（约 662 GiB，含图像生成、视频生成、超分、LoRA、共享组件与 TAESD）；本地没有权重也会列出并标注「未下载」，支持按分类筛选与关键词搜索（空格分词实时过滤），选中后加入后台下载（最多 4 个模型并发、可逐个查看进度与日志），完成后自动刷新为「已就绪」。
 - 自带后期编辑：基于 Z 系光栅核心 `Z.MemoryRaster` 做亮度、对比度、饱和度、柔化、暗角、旋转翻转与风格预设，另存副本不覆盖原图。
-- 现代浅色图文界面：2.1 重构为浅色工作台，创作 / 任务队列 / 模型中心 / 后期编辑四页均配 AI 生成的主题插画与引导文案，模型详情与下载提示更清晰。
+- 现代浅色图文界面：2.1 重构为浅色工作台，创作 / 任务队列 / 模型中心 / 后期编辑四页均配 AI 生成的主题插画与引导文案，模型详情与下载提示更清晰；2.1.3 模型中心新增分类筛选、关键词搜索与多任务后台下载面板。
 - 可被智能体调用：提供标准 MCP API（stdio / Streamable HTTP），默认接入 Z-AgentHub，也可接其他 MCP 客户端。
 
 ## 多语言接入
@@ -26,7 +26,7 @@
 - GitHub Releases：<https://github.com/PassByYou888/zSDCPP-LF/releases>
 - Gitee Releases：<https://gitee.com/passbyyou888/zSDCPP-LF/releases>
 
-仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.2` 生成（`zSDStudio-Setup-2.1.2-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
+仓库本身提供源码与脚本；Windows 三套安装包由 `scripts\build_installer.ps1 -Variant all -Version 2.1.3` 生成（`zSDStudio-Setup-2.1.3-{CPU,Vulkan,CUDA}.exe`），模型权重不随仓库或安装包分发。详见 `docs/INSTALL_WINDOWS.md`。
 
 ## 快速开始
 
