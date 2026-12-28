@@ -23,11 +23,13 @@ Usage
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import shutil
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -124,56 +126,107 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def download_once(url, dest, size=None, sha256=None):
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    part = dest + ".part"
-    have = os.path.getsize(part) if os.path.exists(part) else 0
-    if size and have > size:
-        os.remove(part)
-        have = 0
-
-    headers = {"User-Agent": "zSDCPP-LF/2.2 (python-urllib)"}
-    if have > 0:
-        headers["Range"] = f"bytes={have}-"
-
-    req = urllib.request.Request(url, headers=headers)
-    mode = "ab" if have > 0 else "wb"
-    last_print = 0.0
+@contextlib.contextmanager
+def file_lock(path):
+    """Cross-process lock for one destination file.  Shared components (e.g.
+    shared/ae.safetensors) are referenced by several model packages; concurrent
+    background downloads must not write the same .part file at the same time."""
+    # Keep lock files in the OS temp directory so model folders stay clean.
+    lock_dir = os.path.join(tempfile.gettempdir(), "zsd_download_locks")
+    os.makedirs(lock_dir, exist_ok=True)
+    key = hashlib.sha1(os.path.abspath(path).encode("utf-8")).hexdigest()
+    lock_path = os.path.join(lock_dir, key + ".lock")
+    f = open(lock_path, "a+b")
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            status = getattr(resp, "status", 200)
-            if have > 0 and status == 200:
-                # Server ignored Range; restart.
-                mode = "wb"
-                have = 0
-            total = resp.headers.get("Content-Length")
-            total = int(total) + have if total and total.isdigit() else size
-            with open(part, mode) as f:
-                while True:
-                    chunk = resp.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    have += len(chunk)
-                    now = time.time()
-                    if now - last_print > 2.0:
-                        last_print = now
-                        pct = f"{have * 100.0 / total:5.1f}%" if total else "  ?  "
-                        print(f"    {pct} {human(have)} / {human(total)}", flush=True)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"HTTP {e.code}") from e
-    except urllib.error.URLError as e:
-        raise RuntimeError(str(e.reason)) from e
+        if os.name == "nt":
+            import msvcrt
+            if os.path.getsize(lock_path) == 0:
+                f.write(b"\0")
+                f.flush()
+            while True:
+                try:
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.5)
+            try:
+                yield
+            finally:
+                try:
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+    finally:
+        f.close()
 
-    os.replace(part, dest)
-    if size and os.path.getsize(dest) != int(size):
-        print(f"  warning: size mismatch, expected {size}, got {os.path.getsize(dest)}", flush=True)
-    if sha256:
-        print("    verifying sha256 ...", flush=True)
-        got = sha256_file(dest)
-        if got.lower() != sha256.lower():
-            os.remove(dest)
-            raise RuntimeError(f"sha256 mismatch\n  expected {sha256}\n  got      {got}")
+
+def download_once(url, dest, size=None, sha256=None, force=False):
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with file_lock(dest + ".lock"):
+        # Another model package may have finished downloading this shared file
+        # while we waited for the lock.
+        if os.path.exists(dest) and not force:
+            have_dest = os.path.getsize(dest)
+            if size is None or int(size) == 0 or have_dest == int(size):
+                print(f"    already present ({human(have_dest)}), skip", flush=True)
+                return
+        part = dest + ".part"
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        if size and have > size:
+            os.remove(part)
+            have = 0
+
+        headers = {"User-Agent": "zSDCPP-LF/2.2 (python-urllib)"}
+        if have > 0:
+            headers["Range"] = f"bytes={have}-"
+
+        req = urllib.request.Request(url, headers=headers)
+        mode = "ab" if have > 0 else "wb"
+        last_print = 0.0
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                status = getattr(resp, "status", 200)
+                if have > 0 and status == 200:
+                    # Server ignored Range; restart.
+                    mode = "wb"
+                    have = 0
+                total = resp.headers.get("Content-Length")
+                total = int(total) + have if total and total.isdigit() else size
+                with open(part, mode) as f:
+                    while True:
+                        chunk = resp.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        have += len(chunk)
+                        now = time.time()
+                        if now - last_print > 2.0:
+                            last_print = now
+                            pct = f"{have * 100.0 / total:5.1f}%" if total else "  ?  "
+                            print(f"    {pct} {human(have)} / {human(total)}", flush=True)
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"HTTP {e.code}") from e
+        except urllib.error.URLError as e:
+            raise RuntimeError(str(e.reason)) from e
+
+        os.replace(part, dest)
+        if size and os.path.getsize(dest) != int(size):
+            print(f"  warning: size mismatch, expected {size}, got {os.path.getsize(dest)}", flush=True)
+        if sha256:
+            print("    verifying sha256 ...", flush=True)
+            got = sha256_file(dest)
+            if got.lower() != sha256.lower():
+                os.remove(dest)
+                raise RuntimeError(f"sha256 mismatch\n  expected {sha256}\n  got      {got}")
 
 
 def pick_urls(entry, source):
@@ -189,14 +242,14 @@ def pick_urls(entry, source):
     return out
 
 
-def download_with_fallback(entry, source, dest, size=None, sha256=None):
+def download_with_fallback(entry, source, dest, size=None, sha256=None, force=False):
     urls = pick_urls(entry, source)
     last = None
     for idx, url in enumerate(urls):
         label = "ModelScope" if "modelscope.cn" in url else "hf-mirror"
         print(f"    GET [{label}] {url}", flush=True)
         try:
-            download_once(url, dest, size, sha256)
+            download_once(url, dest, size, sha256, force=force)
             return
         except RuntimeError as e:
             last = e
@@ -221,7 +274,16 @@ def seed_catalog(dest_root, packages):
         try:
             if os.path.exists(dst_json) and os.path.getsize(dst_json) == os.path.getsize(src):
                 continue
-            shutil.copyfile(src, dst_json)
+            tmp_json = dst_json + f".tmp{os.getpid()}"
+            try:
+                shutil.copyfile(src, tmp_json)
+                os.replace(tmp_json, dst_json)
+            finally:
+                if os.path.exists(tmp_json):
+                    try:
+                        os.remove(tmp_json)
+                    except OSError:
+                        pass
             count += 1
         except OSError as e:
             print(f"  warning: cannot seed descriptor {pid}: {e}", flush=True)
@@ -320,7 +382,7 @@ def main():
             if args.check:
                 continue
             try:
-                download_with_fallback(entry, args.source, dest, want, entry.get("sha256"))
+                download_with_fallback(entry, args.source, dest, want, entry.get("sha256"), force=args.force)
             except SystemExit as e:
                 print(f"  [失败] {rel}: {e}", flush=True)
                 failed_total += 1
