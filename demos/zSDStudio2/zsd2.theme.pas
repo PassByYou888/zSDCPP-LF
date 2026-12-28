@@ -32,6 +32,7 @@ procedure ZSDApplyFormChrome(AForm: TForm);
 procedure ZSDStyleLabel(ALabel: TLabel; AColor: TColor; AHeight: Integer = -16; ABold: Boolean = False);
 procedure ZSDStyleMemo(AMemo: TMemo; AReadOnly: Boolean = False);
 procedure ZSDStyleEdit(AEdit: TCustomEdit);
+procedure ZSDStyleListBox(AList: TListBox);
 procedure ZSDStyleGrid(AGrid: TStringGrid; ARowHeight: Integer = 38);
 procedure ZSDStyleCard(APanel: TPanel; ABorder: Boolean = True);
 procedure ZSDStylePrimary(ABtn: TButton);
@@ -130,6 +131,17 @@ begin
   AEdit.Font.Color := ZClrText;
   AEdit.Color := ZClrInput;
   AEdit.BorderStyle := bsNone;
+end;
+
+procedure ZSDStyleListBox(AList: TListBox);
+begin
+  if AList = nil then Exit;
+  AList.Font.Name := ZUIFontName;
+  AList.Font.Size := 10;
+  AList.Font.Color := ZClrText;
+  AList.Color := ZClrInput;
+  AList.BorderStyle := bsNone;
+  AList.ItemHeight := 24;
 end;
 
 procedure ZSDStyleGrid(AGrid: TStringGrid; ARowHeight: Integer);

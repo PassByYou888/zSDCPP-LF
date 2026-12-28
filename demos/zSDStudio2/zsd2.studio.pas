@@ -111,6 +111,13 @@ type
     pnlModelHintBox: TPanel;
     lblModelHint: TLabel;
     imgModelsHero: TImage;
+    pnlModelFilter: TPanel;
+    lblModelFilterKind: TLabel;
+    comboModelCategory: TComboBox;
+    lblModelFilterSearch: TLabel;
+    editModelSearch: TEdit;
+    btnModelFilterClear: TButton;
+    lblModelFilterInfo: TLabel;
     gridModels: TStringGrid;
     pnlModelsRight: TPanel;
     lblModelDescTitle: TLabel;
@@ -120,6 +127,8 @@ type
     btnRefreshModels: TButton;
     btnOpenModelDir: TButton;
     lblDownloadTitle: TLabel;
+    btnClearFinishedDownloads: TButton;
+    lstDownloads: TListBox;
     pbDownload: TProgressBar;
     memoDownloadLog: TMemo;
     stbMain: TStatusBar;
@@ -147,6 +156,11 @@ type
     procedure btnRemoveJobClick(Sender: TObject);
     procedure btnClearDoneClick(Sender: TObject);
     procedure gridModelsClick(Sender: TObject);
+    procedure comboModelCategoryChange(Sender: TObject);
+    procedure editModelSearchChange(Sender: TObject);
+    procedure btnModelFilterClearClick(Sender: TObject);
+    procedure lstDownloadsClick(Sender: TObject);
+    procedure btnClearFinishedDownloadsClick(Sender: TObject);
     procedure btnSetModelClick(Sender: TObject);
     procedure btnDownloadModelClick(Sender: TObject);
     procedure btnRefreshModelsClick(Sender: TObject);
@@ -167,10 +181,15 @@ type
     FJobsSig: string;
     FSelectedJobId: Integer;
     FLoading: Boolean;
-    FDownloadWasRunning: Boolean;
+    FModelView: array of Integer;
+    FSelectedDownload: string;
+    FDownloadsSig: string;
+    FDownloadFinishedSerial: Integer;
     FPoolWorkers: Integer;
     FBackend: string;
     FAuto: Boolean;
+    FAutoUIOnly: Boolean;
+    FAutoDownloads: string;
   FThemeIni: string;
     FAutoStage: Integer;
     FAutoSeed: Int64;
@@ -193,6 +212,10 @@ type
     procedure ApplyModelDefaults(Idx: Integer);
     function RefreshModelsNow(Quiet: Boolean): Boolean;
     procedure PopulateModelCombos;
+    function ModelMatchesFilter(const M: TZSDModelInfo): Boolean;
+    procedure UpdateModelFilterInfo;
+    procedure ShowDownloadLogFor(const ModelId: string; ClearFirst: Boolean);
+    procedure UpdateDownloadsUI;
     procedure UpdateModelsGrid;
     procedure ShowModelDetail(Idx: Integer);
     procedure UpdateJobsUI;
@@ -264,13 +287,19 @@ begin
   FModelsLoaded := False;
   FModelsError := '';
   FSelectedModel := -1;
+  FSelectedDownload := '';
+  FDownloadsSig := '<init>';
+  FDownloadFinishedSerial := 0;
+  SetLength(FModelView, 0);
   FSelectedJobId := -1;
   FLoading := True;
   FClosed := False;
   FAutoNotes := TStringList.Create;
   Application.Scaled := False;
   FAPIOnly := HasCmd('api-only');
-  FAuto := HasCmd('auto') and (not FAPIOnly);
+  FAutoUIOnly := HasCmd('auto-ui');
+  FAuto := (HasCmd('auto') or FAutoUIOnly) and (not FAPIOnly);
+  FAutoDownloads := CmdValue('auto-downloads', '');
 
   Bk := CmdValue('backend', ZSD_BACKEND_AUTO);
   if Bk = '' then Bk := ZSD_BACKEND_AUTO;
@@ -330,6 +359,17 @@ begin
   comboWorkers.Items.Add('4');
   comboWorkers.ItemIndex := FPoolWorkers - 1;
 
+  comboModelCategory.Items.Clear;
+  comboModelCategory.Items.Add('全部类型');
+  comboModelCategory.Items.Add('图像生成 / 编辑');
+  comboModelCategory.Items.Add('视频生成');
+  comboModelCategory.Items.Add('超分 / 放大');
+  comboModelCategory.Items.Add('LoRA 适配');
+  comboModelCategory.Items.Add('共享组件');
+  comboModelCategory.Items.Add('TAESD 预览');
+  comboModelCategory.ItemIndex := 0;
+  editModelSearch.Text := '';
+
   gridJobs.ColWidths[0] := 44;
   gridJobs.ColWidths[1] := 96;
   gridJobs.ColWidths[2] := 112;
@@ -347,10 +387,10 @@ begin
   gridJobs.RowCount := 2;
   gridJobs.Rows[1].Clear;
 
-  gridModels.ColWidths[0] := 76;
-  gridModels.ColWidths[1] := 192;
-  gridModels.ColWidths[2] := 114;
-  gridModels.ColWidths[3] := 376;
+  gridModels.ColWidths[0] := 92;
+  gridModels.ColWidths[1] := 186;
+  gridModels.ColWidths[2] := 126;
+  gridModels.ColWidths[3] := 364;
   gridModels.Cells[0, 0] := '状态';
   gridModels.Cells[1, 0] := '模型 ID';
   gridModels.Cells[2, 0] := '类型';
@@ -393,6 +433,7 @@ begin
   pnlJobsHero.Color := ZClrSurface;
   pnlJobsRight.Color := ZClrSurface;
   pnlModelsHero.Color := ZClrSurface;
+  pnlModelFilter.Color := ZClrSurface;
   pnlModelsRight.Color := ZClrSurface;
   pnlSideTip.Color := ZClrAccentSoft;
   pnlSideDivider.Color := ZClrDivider;
@@ -440,6 +481,9 @@ begin
   ZSDStyleLabel(lblModelsTitle, ZClrText, -23, True);
   ZSDStyleLabel(lblModelsSub, ZClrMuted, -15);
   ZSDStyleLabel(lblModelHint, ZClrAccentText, -14);
+  ZSDStyleLabel(lblModelFilterKind, ZClrMuted, -14, True);
+  ZSDStyleLabel(lblModelFilterSearch, ZClrMuted, -14, True);
+  ZSDStyleLabel(lblModelFilterInfo, ZClrMuted, -14);
   ZSDStyleLabel(lblModelDescTitle, ZClrText, -19, True);
   ZSDStyleLabel(lblDownloadTitle, ZClrText, -17, True);
 
@@ -454,7 +498,10 @@ begin
   ZSDStyleEdit(editCfg);
   ZSDStyleEdit(editSeed);
   ZSDStyleEdit(editOutDir);
+  ZSDStyleEdit(editModelSearch);
+  ZSDStyleListBox(lstDownloads);
   ZSDStyleCombo(comboModel);
+  ZSDStyleCombo(comboModelCategory);
   ZSDStyleCombo(comboSampler);
   ZSDStyleCombo(comboScheduler);
   ZSDStyleCombo(comboWorkers);
@@ -482,6 +529,8 @@ begin
   ZSDStyleSecondary(btnSetModel);
   ZSDStyleSecondary(btnRefreshModels);
   ZSDStyleSecondary(btnOpenModelDir);
+  ZSDStyleSecondary(btnModelFilterClear);
+  ZSDStyleSecondary(btnClearFinishedDownloads);
 
   lblSvcState.Anchors := [akTop, akRight];
   imgPreview.Color := ZClrSurfaceAlt;
@@ -548,7 +597,7 @@ begin
   FCurrentPreview := '';
   FJobsSig := '';
   FSelectedJobId := -1;
-  FDownloadWasRunning := False;
+  FDownloadsSig := '<init>';
   FCore.ConfigurePool(FPoolWorkers, FBackend);
   lblSvcState.Caption := '● 工作进程启动中…（' + IntToStr(FPoolWorkers) + ' 个推理槽）';
   ZSDStyleLabel(lblSvcState, ZClrWarning, -13, True);
@@ -874,19 +923,28 @@ end;
 procedure TzSDStudioForm.ShowModelDetail(Idx: Integer);
 var
   M: TZSDModelInfo;
-  I: Integer;
-  S: string;
+  I, Prog, ExitCode: Integer;
+  S, DStatus: string;
 begin
   FSelectedModel := Idx;
   if (Idx < 0) or (Idx >= Length(FModels.Models)) then
     begin
-      memoModelDesc.Text := '请在左侧选择一个模型。'#13#10#13#10 + ZSDThirdPartyModelHint;
+      memoModelDesc.Text := '请在左侧选择一个模型，或调整上方分类与搜索条件。'#13#10#13#10 + ZSDThirdPartyModelHint;
       Exit;
     end;
   M := FModels.Models[Idx];
   S := '模型 ID：' + M.Id.Text + '　家族：' + M.Family.Text + '　类型：' + ModelKindLabel(M.Kind.Text) + #13#10;
   S := S + '名称：' + M.Name.Text + '　';
-  if ModelPresent(M) then S := S + '已下载就绪' else S := S + '未下载（选中后点击「下载模型」即可从 ModelScope 拉取）';
+  if FCore.DownloadInfoForModel(M.Id.Text, Prog, DStatus, ExitCode) then
+    begin
+      if DStatus = 'running' then S := S + Format('后台下载中 %d%%', [Prog])
+      else if DStatus = 'failed' then S := S + Format('上次下载失败（退出码 %d）', [ExitCode])
+      else if ModelPresent(M) then S := S + '已下载就绪'
+      else if DStatus = 'done' then S := S + '下载完成，等待刷新列表'
+      else S := S + '等待下载';
+    end
+  else if ModelPresent(M) then S := S + '已下载就绪'
+  else S := S + '未下载（选中后点击「加入后台下载」即可从 ModelScope 拉取）';
   if M.Description_.Text <> '' then S := S + #13#10 + M.Description_.Text;
   S := S + #13#10;
   if (M.DefaultWidth > 0) and (M.DefaultHeight > 0) then
@@ -915,34 +973,131 @@ begin
   Result := M.Installed;
 end;
 
+function TzSDStudioForm.ModelMatchesFilter(const M: TZSDModelInfo): Boolean;
+var
+  Kind, Hay, Needle, Token: string;
+  I, P: Integer;
+begin
+  Result := True;
+  Kind := LowerCase(Trim(M.Kind.Text));
+  case comboModelCategory.ItemIndex of
+    1: Result := Kind = 'image';
+    2: Result := Kind = 'video';
+    3: Result := Kind = 'upscaler';
+    4: Result := Kind = 'lora';
+    5: Result := Kind = 'component';
+    6: Result := Kind = 'taesd';
+  end;
+  if not Result then Exit;
+
+  Needle := LowerCase(Trim(editModelSearch.Text));
+  if Needle = '' then Exit;
+  Hay := LowerCase(M.Id.Text + ' ' + M.Name.Text + ' ' + M.Family.Text + ' ' +
+    M.Description_.Text + ' ' + ModelKindLabel(M.Kind.Text) + ' ' + Kind);
+  for I := 0 to Length(M.Aliases) - 1 do
+    Hay := Hay + ' ' + LowerCase(M.Aliases[I].Text);
+  while Needle <> '' do
+    begin
+      P := Pos(' ', Needle);
+      if P > 0 then
+        begin
+          Token := Trim(Copy(Needle, 1, P - 1));
+          Needle := Trim(Copy(Needle, P + 1, Length(Needle)));
+        end
+      else
+        begin
+          Token := Needle;
+          Needle := '';
+        end;
+      if (Token <> '') and (Pos(Token, Hay) = 0) then
+        begin
+          Result := False;
+          Exit;
+        end;
+    end;
+end;
+
+procedure TzSDStudioForm.UpdateModelFilterInfo;
+begin
+  if lblModelFilterInfo = nil then Exit;
+  lblModelFilterInfo.Caption := Format('显示 %d / %d 个模型',
+    [Length(FModelView), Length(FModels.Models)]);
+end;
+
 procedure TzSDStudioForm.UpdateModelsGrid;
 var
-  I, Row: Integer;
+  I, Row, ViewRow, Prog, ExitCode: Integer;
   M: TZSDModelInfo;
+  StatusText, DStatus: string;
+  HasDl: Boolean;
 begin
-  gridModels.RowCount := 1 + Length(FModels.Models);
+  SetLength(FModelView, 0);
+  if FModelsLoaded then
+    for I := 0 to Length(FModels.Models) - 1 do
+      if ModelMatchesFilter(FModels.Models[I]) then
+        begin
+          SetLength(FModelView, Length(FModelView) + 1);
+          FModelView[High(FModelView)] := I;
+        end;
+
+  gridModels.RowCount := 1 + Length(FModelView);
   gridModels.Rows[0].Clear;
   gridModels.Cells[0, 0] := '状态';
   gridModels.Cells[1, 0] := '模型 ID';
   gridModels.Cells[2, 0] := '类型';
   gridModels.Cells[3, 0] := '说明';
-  for I := 0 to Length(FModels.Models) - 1 do
+  if Length(FModelView) = 0 then
     begin
-      M := FModels.Models[I];
-      Row := I + 1;
-      if ModelPresent(M) then gridModels.Cells[0, Row] := '已就绪'
-      else gridModels.Cells[0, Row] := '未下载';
-      gridModels.Cells[1, Row] := M.Id.Text;
-      gridModels.Cells[2, Row] := ModelKindLabel(M.Kind.Text);
-      gridModels.Cells[3, Row] := M.Description_.Text;
-    end;
-  if (FSelectedModel >= 0) and (FSelectedModel < Length(FModels.Models)) then
+      gridModels.RowCount := 2;
+      gridModels.Cells[0, 1] := '';
+      gridModels.Cells[1, 1] := '没有匹配的模型';
+      gridModels.Cells[2, 1] := '';
+      gridModels.Cells[3, 1] := '请调整分类或修改搜索关键词。';
+    end
+  else
+    for Row := 0 to Length(FModelView) - 1 do
+      begin
+        M := FModels.Models[FModelView[Row]];
+        HasDl := FCore.DownloadInfoForModel(M.Id.Text, Prog, DStatus, ExitCode);
+        if HasDl and (DStatus = 'running') then
+          StatusText := Format('下载中 %d%%', [Prog])
+        else if ModelPresent(M) then
+          StatusText := '已就绪'
+        else if HasDl and (DStatus = 'failed') then
+          StatusText := '下载失败'
+        else if HasDl and (DStatus = 'done') then
+          StatusText := '已完成'
+        else
+          StatusText := '未下载';
+        I := Row + 1;
+        gridModels.Cells[0, I] := StatusText;
+        gridModels.Cells[1, I] := M.Id.Text;
+        gridModels.Cells[2, I] := ModelKindLabel(M.Kind.Text);
+        gridModels.Cells[3, I] := M.Description_.Text;
+      end;
+  UpdateModelFilterInfo;
+
+  ViewRow := -1;
+  for Row := 0 to Length(FModelView) - 1 do
+    if FModelView[Row] = FSelectedModel then
+      begin
+        ViewRow := Row;
+        Break;
+      end;
+  if ViewRow >= 0 then
     begin
       try
-        gridModels.Row := FSelectedModel + 1;
+        gridModels.Row := ViewRow + 1;
       except
       end;
-    end;
+    end
+  else if Length(FModelView) > 0 then
+    begin
+      gridModels.Row := 1;
+      ShowModelDetail(FModelView[0]);
+    end
+  else
+    ShowModelDetail(-1);
 end;
 
 procedure TzSDStudioForm.gridModelsClick(Sender: TObject);
@@ -950,8 +1105,32 @@ var
   Row: Integer;
 begin
   Row := gridModels.Row - 1;
-  if (Row >= 0) and (Row < Length(FModels.Models)) then
-    ShowModelDetail(Row);
+  if (Row >= 0) and (Row < Length(FModelView)) then
+    ShowModelDetail(FModelView[Row]);
+end;
+
+procedure TzSDStudioForm.comboModelCategoryChange(Sender: TObject);
+begin
+  if FLoading or (not FModelsLoaded) then Exit;
+  UpdateModelsGrid;
+end;
+
+procedure TzSDStudioForm.editModelSearchChange(Sender: TObject);
+begin
+  if FLoading or (not FModelsLoaded) then Exit;
+  UpdateModelsGrid;
+end;
+
+procedure TzSDStudioForm.btnModelFilterClearClick(Sender: TObject);
+begin
+  FLoading := True;
+  try
+    comboModelCategory.ItemIndex := 0;
+    editModelSearch.Text := '';
+  finally
+    FLoading := False;
+  end;
+  if FModelsLoaded then UpdateModelsGrid;
 end;
 
 procedure TzSDStudioForm.btnSetModelClick(Sender: TObject);
@@ -988,16 +1167,11 @@ end;
 
 procedure TzSDStudioForm.btnDownloadModelClick(Sender: TObject);
 var
-  Id: string;
+  Id, Err: string;
 begin
   if (FSelectedModel < 0) or (FSelectedModel >= Length(FModels.Models)) then
     begin
       MessageDlg('请先在列表中选择要下载的模型。', mtInformation, [mbOK], 0);
-      Exit;
-    end;
-  if FCore.DownloadRunningNow then
-    begin
-      MessageDlg('已有模型下载子进程在运行，请等待其完成。', mtInformation, [mbOK], 0);
       Exit;
     end;
   Id := ModelIdOf(FSelectedModel);
@@ -1005,12 +1179,142 @@ begin
     begin
       if MessageDlg('模型 ' + Id + ' 已在本机就绪。仍要运行「补全校验」吗？', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
     end;
+  if not FCore.StartDownload(Id, Err) then
+    begin
+      MessageDlg(Err, mtWarning, [mbOK], 0);
+      Exit;
+    end;
+  FSelectedDownload := Id;
+  FDownloadsSig := '<init>';
   memoDownloadLog.Lines.Clear;
-  memoDownloadLog.Lines.Add('开始下载模型：' + Id);
   pbDownload.Position := 0;
-  FCore.StartDownload(Id);
-  FDownloadWasRunning := FCore.DownloadRunningNow;
-  stbMain.SimpleText := '模型下载子进程已启动：' + Id;
+  ShowDownloadLogFor(Id, False);
+  UpdateDownloadsUI;
+  stbMain.SimpleText := '已加入后台下载：' + Id + '（支持同时下载多个模型）';
+end;
+
+procedure TzSDStudioForm.ShowDownloadLogFor(const ModelId: string; ClearFirst: Boolean);
+var
+  Lines: TStringList;
+  Txt: string;
+begin
+  if FCore = nil then Exit;
+  if ClearFirst then memoDownloadLog.Lines.Clear;
+  if ModelId = '' then Exit;
+  Txt := FCore.DrainDownloadLinesFor(ModelId);
+  if Txt = '' then Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Txt;
+    AppendLogLines(Lines);
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TzSDStudioForm.UpdateDownloadsUI;
+var
+  I, Count, Prog, ExitCode: Integer;
+  Id, Status, St, Sig: string;
+begin
+  if FCore = nil then Exit;
+  FCore.PollDownloads;
+  Count := FCore.DownloadCount;
+  lblDownloadTitle.Caption := Format('后台下载任务（%d 运行 / %d 总计）',
+    [FCore.ActiveDownloadCount, Count]);
+  Sig := '';
+  for I := 0 to Count - 1 do
+    if FCore.DownloadModelAt(I, Id, Status, Prog, ExitCode) then
+      Sig := Sig + Id + '|' + Status + '|' + IntToStr(Prog) + '|' +
+        IntToStr(ExitCode) + #10;
+  if Sig = FDownloadsSig then Exit;
+  FDownloadsSig := Sig;
+
+  lstDownloads.Items.BeginUpdate;
+  try
+    lstDownloads.Items.Clear;
+    if Count = 0 then
+      lstDownloads.Items.Add('暂无后台下载任务')
+    else
+      for I := 0 to Count - 1 do
+        if FCore.DownloadModelAt(I, Id, Status, Prog, ExitCode) then
+          begin
+            if Status = 'running' then
+              St := Format('下载中 %d%%', [Prog])
+            else if Status = 'done' then
+              St := '已完成'
+            else if Status = 'failed' then
+              St := Format('失败（退出码 %d）', [ExitCode])
+            else
+              St := '等待中';
+            lstDownloads.Items.Add(Format('%s  ·  %s', [Id, St]));
+          end;
+  finally
+    lstDownloads.Items.EndUpdate;
+  end;
+
+  lstDownloads.ItemIndex := -1;
+  if FSelectedDownload <> '' then
+    for I := 0 to Count - 1 do
+      if FCore.DownloadModelAt(I, Id, Status, Prog, ExitCode) and (Id = FSelectedDownload) then
+        begin
+          lstDownloads.ItemIndex := I;
+          Break;
+        end;
+  if (lstDownloads.ItemIndex < 0) and (Count > 0) then
+    begin
+      lstDownloads.ItemIndex := 0;
+      if FCore.DownloadModelAt(0, Id, Status, Prog, ExitCode) then
+        begin
+          FSelectedDownload := Id;
+          ShowDownloadLogFor(Id, True);
+        end;
+    end;
+  if Count = 0 then
+    begin
+      FSelectedDownload := '';
+      pbDownload.Position := 0;
+    end;
+end;
+
+procedure TzSDStudioForm.lstDownloadsClick(Sender: TObject);
+var
+  Id, Status: string;
+  Prog, ExitCode: Integer;
+begin
+  if FCore = nil then Exit;
+  if (lstDownloads.ItemIndex >= 0) and
+     FCore.DownloadModelAt(lstDownloads.ItemIndex, Id, Status, Prog, ExitCode) then
+    begin
+      if FSelectedDownload <> Id then
+        begin
+          FSelectedDownload := Id;
+          ShowDownloadLogFor(Id, True);
+        end;
+      pbDownload.Position := EnsureRange(Prog, 0, 100);
+    end;
+end;
+
+procedure TzSDStudioForm.btnClearFinishedDownloadsClick(Sender: TObject);
+var
+  Prog, ExitCode: Integer;
+  Status: string;
+begin
+  if FCore = nil then Exit;
+  FCore.ClearFinishedDownloads;
+  FDownloadsSig := '<init>';
+  if FSelectedDownload <> '' then
+    begin
+      if not FCore.DownloadInfoForModel(FSelectedDownload, Prog, Status, ExitCode) then
+        begin
+          FSelectedDownload := '';
+          memoDownloadLog.Lines.Clear;
+          pbDownload.Position := 0;
+        end;
+    end;
+  UpdateDownloadsUI;
+  if FModelsLoaded then UpdateModelsGrid;
+  stbMain.SimpleText := '已清理完成的下载任务记录。';
 end;
 
 procedure TzSDStudioForm.btnRefreshModelsClick(Sender: TObject);
@@ -1143,8 +1447,8 @@ end;
 
 procedure TzSDStudioForm.Timer1Timer(Sender: TObject);
 var
-  Lines: TStringList;
-  NowRunning: Boolean;
+  OldSig, Status: string;
+  Prog, ExitCode, Serial: Integer;
 begin
   if FClosed or (FCore = nil) then Exit;
   if FAPI <> nil then
@@ -1170,36 +1474,30 @@ begin
   UpdateHeaderState;
   UpdateJobsUI;
 
-  if FCore.DownloadRunningNow then
+  OldSig := FDownloadsSig;
+  UpdateDownloadsUI;
+  if FSelectedDownload <> '' then
     begin
-      FDownloadWasRunning := True;
-      Lines := TStringList.Create;
-      try
-        Lines.Text := FCore.DrainDownloadLines;
-        AppendLogLines(Lines);
-      finally
-        Lines.Free;
-      end;
-      pbDownload.Position := (pbDownload.Position + 9) mod 100;
+      ShowDownloadLogFor(FSelectedDownload, False);
+      if FCore.DownloadInfoForModel(FSelectedDownload, Prog, Status, ExitCode) then
+        pbDownload.Position := EnsureRange(Prog, 0, 100);
     end
   else
+    pbDownload.Position := 0;
+  if (FDownloadsSig <> OldSig) and FModelsLoaded and pgModels.Visible then
+    UpdateModelsGrid;
+
+  Serial := FCore.ConsumeDownloadFinishedSerial;
+  if Serial <> FDownloadFinishedSerial then
     begin
-      Lines := TStringList.Create;
-      try
-        Lines.Text := FCore.DrainDownloadLines;
-        AppendLogLines(Lines);
-      finally
-        Lines.Free;
-      end;
-      if FDownloadWasRunning then
-        begin
-          FDownloadWasRunning := False;
-          pbDownload.Position := 100;
-          memoDownloadLog.Lines.Add('【下载子进程已退出】正在刷新模型列表…');
-          RefreshModelsNow(True);
-          memoDownloadLog.Lines.Add('模型列表已刷新。');
-          stbMain.SimpleText := '模型下载子进程已结束，模型列表已刷新。';
-        end;
+      FDownloadFinishedSerial := Serial;
+      if FCore.PoolConnectedCount > 0 then
+        RefreshModelsNow(True);
+      if FModelsLoaded then
+        UpdateModelsGrid;
+      FDownloadsSig := '<init>';
+      UpdateDownloadsUI;
+      stbMain.SimpleText := '模型下载任务已结束，模型列表与下载状态已刷新。';
     end;
 end;
 
@@ -1492,6 +1790,13 @@ begin
           FAutoNotes.Add('pool_connected=' + IntToStr(FCore.PoolConnectedCount));
           FAutoNotes.Add('pool_summary=' + FCore.PoolSummary);
           FAutoNotes.Add('model=' + FCurrentModel);
+          if FAutoUIOnly then
+            begin
+              FAutoNotes.Add('ui_shot_only=true');
+              FAutoStage := 2;
+              TimerAuto.Interval := 400;
+              Exit;
+            end;
           SetLength(FAutoJobs, 2);
           J := FCore.Submit(BuildOptions(FAutoPrompt, FAutoSeed, 'A'), 'auto-A');
           FAutoJobs[0] := J.Id;
@@ -1547,10 +1852,11 @@ end;
 
 procedure TzSDStudioForm.DoAutoFinish;
 var
-  LogFile, ShotMain, ShotJobs, ShotModels, ShotEdit, EditOut, JsonFile: string;
-  Detail, Json: string;
+  LogFile, ShotMain, ShotJobs, ShotModels, ShotModelsFilter, ShotModelsDownloads,
+    ShotEdit, EditOut, JsonFile: string;
+  Detail, Json, Err, Id2, St2, Token: string;
   OkCap: Boolean;
-  I: Integer;
+  I, J, Prog2, ExitCode2: Integer;
 begin
   FAutoStage := 3;
   TimerAuto.Enabled := False;
@@ -1559,6 +1865,8 @@ begin
     ShotMain := ZSDSideFile('main.png');
     ShotJobs := ZSDSideFile('jobs.png');
     ShotModels := ZSDSideFile('models.png');
+    ShotModelsFilter := ZSDSideFile('models_filter.png');
+    ShotModelsDownloads := ZSDSideFile('models_downloads.png');
     ShotEdit := ZSDSideFile('editor.png');
     JsonFile := ZSDSideFile('last.json');
 
@@ -1594,6 +1902,72 @@ begin
     Application.ProcessMessages;
     OkCap := ZSDCaptureForm(Self, ShotModels, Detail);
     FAutoNotes.Add('capture_models=' + BoolWord(OkCap) + ' ' + Detail);
+
+    // 分类 + 搜索演示截图：视频生成分类 + 关键词 wan
+    comboModelCategory.ItemIndex := 2;
+    editModelSearch.Text := 'wan';
+    Application.ProcessMessages;
+    UpdateModelsGrid;
+    Application.ProcessMessages;
+    Sleep(150);
+    OkCap := ZSDCaptureForm(Self, ShotModelsFilter, Detail);
+    FAutoNotes.Add('capture_models_filter=' + BoolWord(OkCap) + ' ' + Detail);
+    FAutoNotes.Add('filter_video_wan_count=' + IntToStr(Length(FModelView)));
+    comboModelCategory.ItemIndex := 0;
+    editModelSearch.Text := '';
+    Application.ProcessMessages;
+    UpdateModelsGrid;
+
+    // 可选：后台并发下载演示，用于验证多任务列表、进度与日志
+    if FAutoDownloads <> '' then
+      begin
+        FSelectedDownload := '';
+        Token := FAutoDownloads;
+        while Token <> '' do
+          begin
+            I := Pos(',', Token);
+            if I > 0 then
+              begin
+                Id2 := Trim(Copy(Token, 1, I - 1));
+                Token := Trim(Copy(Token, I + 1, Length(Token)));
+              end
+            else
+              begin
+                Id2 := Trim(Token);
+                Token := '';
+              end;
+            if Id2 = '' then Continue;
+            if FCore.StartDownload(Id2, Err) then
+              begin
+                FAutoNotes.Add('auto_download_started=' + Id2);
+                if FSelectedDownload = '' then FSelectedDownload := Id2;
+              end
+            else
+              FAutoNotes.Add('auto_download_failed=' + Id2 + ' ' + Err);
+          end;
+        FDownloadsSig := '<init>';
+        UpdateDownloadsUI;
+        for J := 1 to 24 do
+          begin
+            Application.ProcessMessages;
+            Sleep(250);
+            Application.ProcessMessages;
+            FCore.PollDownloads;
+            UpdateDownloadsUI;
+            ShowDownloadLogFor(FSelectedDownload, False);
+            if FCore.ActiveDownloadCount = 0 then Break;
+          end;
+        UpdateModelsGrid;
+        Application.ProcessMessages;
+        Sleep(150);
+        Application.ProcessMessages;
+        OkCap := ZSDCaptureForm(Self, ShotModelsDownloads, Detail);
+        FAutoNotes.Add('capture_models_downloads=' + BoolWord(OkCap) + ' ' + Detail);
+        for I := 0 to FCore.DownloadCount - 1 do
+          if FCore.DownloadModelAt(I, Id2, St2, Prog2, ExitCode2) then
+            FAutoNotes.Add(Format('auto_download_state=%s status=%s progress=%d%% exit=%d',
+              [Id2, St2, Prog2, ExitCode2]));
+      end;
 
     if FCurrentPreview <> '' then
       begin

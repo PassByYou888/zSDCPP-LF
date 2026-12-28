@@ -135,15 +135,8 @@ type
     FPoolSize: Integer;
     FStarter: TZSDStarterThread;
     FDLocker: TCriticalSection;
-    FDLines: TStringList;
-    FDownloadRunner: TShellRunner;
-    FDownloadRunning: Boolean;
-    FDownloadExit: Integer;
-    FDownloadDone: Boolean;
-    FDownloadModel: string;
-    procedure DoDownloadLine(Sender: TShellRunner; const Line: TPascalString; const IsError: Boolean);
-    procedure DoDownloadExit(Sender: TShellRunner; const ExitCode: Cardinal);
-    procedure StopDownloadRunner;
+    FDownloads: TList;
+    FDownloadFinishedSerial: Integer;
     procedure EnsureWorkerThreads;
   public
     BaseDir: string;
@@ -176,15 +169,188 @@ type
     function CountState(S: TZSDJobState): Integer;
     function SnapshotJob(AJobId: Integer; out Snap: TZSDJobSnapshot): Boolean;
     function RefreshModels(out List: TZSDModelList; out ErrMsg: string): Boolean;
-    procedure StartDownload(const ModelId: string);
-    function DownloadRunningNow: Boolean;
-    function DownloadModelId: string;
-    function DrainDownloadLines: string;
+    function StartDownload(const ModelId: string; out ErrMsg: string): Boolean;
+    function ActiveDownloadCount: Integer;
+    function DownloadCount: Integer;
+    function DownloadModelAt(Index: Integer; out ModelId, Status: string;
+      out Progress, ExitCode: Integer): Boolean;
+    function DownloadInfoForModel(const ModelId: string; out Progress: Integer;
+      out Status: string; out ExitCode: Integer): Boolean;
+    procedure PollDownloads;
+    function DrainDownloadLinesFor(const ModelId: string): string;
+    function ConsumeDownloadFinishedSerial: Integer;
+    procedure ClearFinishedDownloads;
     procedure StopAll;
     function PoolSummary: string;
   end;
 
 implementation
+
+const
+  ZSD_MAX_CONCURRENT_DOWNLOADS = 4;
+
+type
+  TZSDDownloadTask = class
+  public
+    ModelId: string;
+    Runner: TShellRunner;
+    Lines: TStringList;
+    Lock: TCriticalSection;
+    Progress: Integer;
+    FileCount: Integer;
+    FilesDone: Integer;
+    Running: Boolean;
+    Done: Boolean;
+    ExitCode: Integer;
+    SerialAssigned: Boolean;
+    constructor Create(const AModelId: string);
+    destructor Destroy; override;
+    procedure HandleLine(Sender: TShellRunner; const Line: TPascalString; const IsError: Boolean);
+    procedure HandleExit(Sender: TShellRunner; const AExitCode: Cardinal);
+    procedure AddLine(const S: string);
+  end;
+
+procedure FreeDownloadTask(T: TZSDDownloadTask);
+begin
+  if T = nil then Exit;
+  if T.Runner <> nil then
+    begin
+      try
+        if T.Runner.Running then
+          begin
+            T.Runner.Terminate;
+            T.Runner.WaitForExit(800);
+          end;
+      except
+      end;
+      try
+        DisposeObject(T.Runner);
+      except
+      end;
+      T.Runner := nil;
+    end;
+  T.Free;
+end;
+
+function ParsePctPercent(const S: string; out Pct: Integer): Boolean;
+var
+  P, I, J: Integer;
+  T: string;
+  V: Double;
+begin
+  Result := False;
+  Pct := 0;
+  P := Pos('%', S);
+  if P <= 1 then Exit;
+  I := P - 1;
+  while (I >= 1) and (S[I] in ['0'..'9', '.', ' ']) do
+    begin
+      if S[I] = ' ' then Break;
+      Dec(I);
+    end;
+  J := I + 1;
+  while (J < P) and (S[J] = ' ') do Inc(J);
+  T := Trim(Copy(S, J, P - J));
+  if T = '' then Exit;
+  V := StrToFloatDef(T, -1);
+  if V < 0 then Exit;
+  if V > 100 then V := 100;
+  Pct := Round(V);
+  Result := True;
+end;
+
+constructor TZSDDownloadTask.Create(const AModelId: string);
+begin
+  inherited Create;
+  ModelId := AModelId;
+  Lines := TStringList.Create;
+  Lock := TCriticalSection.Create;
+  Progress := 0;
+  FileCount := 0;
+  FilesDone := 0;
+  Running := False;
+  Done := False;
+  ExitCode := -1;
+  SerialAssigned := False;
+end;
+
+destructor TZSDDownloadTask.Destroy;
+begin
+  Lock.Free;
+  Lines.Free;
+  inherited Destroy;
+end;
+
+procedure TZSDDownloadTask.AddLine(const S: string);
+begin
+  Lock.Acquire;
+  try
+    Lines.Add(S);
+    while Lines.Count > 400 do Lines.Delete(0);
+  finally
+    Lock.Release;
+  end;
+end;
+
+procedure TZSDDownloadTask.HandleLine(Sender: TShellRunner; const Line: TPascalString; const IsError: Boolean);
+var
+  S: string;
+  P, Pct: Integer;
+begin
+  S := Line.Text;
+  Lock.Acquire;
+  try
+    Lines.Add(S);
+    while Lines.Count > 400 do Lines.Delete(0);
+    P := Pos('files=', S);
+    if P > 0 then
+      begin
+        P := P + Length('files=');
+        Pct := StrToIntDef(Copy(S, P, 6), 0);
+        if Pct > 0 then FileCount := Pct;
+      end;
+    if ParsePctPercent(S, Pct) then
+      begin
+        if FileCount <= 1 then
+          Progress := Pct
+        else
+          begin
+            Progress := Round(((FilesDone + Pct / 100.0) / FileCount) * 100.0);
+            if Progress > 99 then Progress := 99;
+          end;
+        if Progress < 0 then Progress := 0;
+      end;
+    if (Pos(': ok (', S) > 0) or (Pos(': 完成', S) > 0) then
+      begin
+        Inc(FilesDone);
+        if (FileCount > 0) and (FilesDone >= FileCount) then
+          Progress := 99;
+      end;
+    if Pos('done:', S) > 0 then Progress := 100;
+  finally
+    Lock.Release;
+  end;
+end;
+
+procedure TZSDDownloadTask.HandleExit(Sender: TShellRunner; const AExitCode: Cardinal);
+begin
+  Lock.Acquire;
+  try
+    ExitCode := Integer(AExitCode);
+    Done := True;
+    Running := False;
+    if AExitCode = 0 then
+      begin
+        Progress := 100;
+        Lines.Add('[完成] 下载进程已退出，退出码 0');
+      end
+    else
+      Lines.Add('[结束] 下载进程已退出，退出码 ' + IntToStr(Integer(AExitCode)));
+    while Lines.Count > 400 do Lines.Delete(0);
+  finally
+    Lock.Release;
+  end;
+end;
 
 function SetEnvW(lpName, lpValue: PWideChar): LongBool; stdcall; external 'kernel32.dll' name 'SetEnvironmentVariableW';
 
@@ -649,7 +815,8 @@ begin
   FJobs := TList.Create;
   FJobsLock := TCriticalSection.Create;
   FDLocker := TCriticalSection.Create;
-  FDLines := TStringList.Create;
+  FDownloads := TList.Create;
+  FDownloadFinishedSerial := 0;
   FNextId := 1;
   FPoolSize := 0;
   if Trim(AModelsOverride) <> '' then
@@ -691,22 +858,14 @@ begin
     TZSDJob(FJobs[I]).Free;
   FJobs.Free;
   FJobsLock.Free;
-  FDLines.Free;
+  if FDownloads <> nil then
+    begin
+      for I := 0 to FDownloads.Count - 1 do
+        FreeDownloadTask(TZSDDownloadTask(FDownloads[I]));
+      FDownloads.Free;
+    end;
   FDLocker.Free;
   inherited Destroy;
-end;
-
-procedure TZSDCore.StopDownloadRunner;
-begin
-  if FDownloadRunner <> nil then
-    begin
-      try
-        if FDownloadRunner.Running then FDownloadRunner.WaitForExit(500);
-      except
-      end;
-      DisposeObject(FDownloadRunner);
-      FDownloadRunner := nil;
-    end;
 end;
 
 procedure TZSDCore.StopPool;
@@ -1169,126 +1328,329 @@ begin
     ErrMsg := '工作进程尚未就绪';
 end;
 
-procedure TZSDCore.DoDownloadLine(Sender: TShellRunner; const Line: TPascalString; const IsError: Boolean);
+function TZSDCore.StartDownload(const ModelId: string; out ErrMsg: string): Boolean;
 var
-  S: string;
+  ScriptPath, Cmd, Id: string;
+  T: TZSDDownloadTask;
+  I, Active: Integer;
+  O: TZSDDownloadTask;
 begin
-  S := Line.Text;
-  FDLocker.Acquire;
-  try
-    FDLines.Add(S);
-    while FDLines.Count > 400 do FDLines.Delete(0);
-  finally
-    FDLocker.Release;
-  end;
-end;
-
-procedure TZSDCore.DoDownloadExit(Sender: TShellRunner; const ExitCode: Cardinal);
-begin
-  FDownloadExit := ExitCode;
-  FDownloadDone := True;
-end;
-
-procedure TZSDCore.StartDownload(const ModelId: string);
-var
-  ScriptPath, Cmd, WorkDir: string;
-begin
-  if FDownloadRunning then Exit;
+  Result := False;
+  ErrMsg := '';
+  Id := Trim(ModelId);
+  if Id = '' then
+    begin
+      ErrMsg := '模型 ID 为空。';
+      Exit;
+    end;
   ScriptPath := IncludeTrailingPathDelimiter(BaseDir) + 'scripts\download_models.py';
   if not FileExists(ScriptPath) then
     ScriptPath := IncludeTrailingPathDelimiter(BaseDir) + 'download_models.py';
   if not FileExists(ScriptPath) then
     begin
-      FDLocker.Acquire;
-      try
-        FDLines.Add('[错误] 找不到下载脚本：' + ScriptPath);
-      finally
-        FDLocker.Release;
-      end;
+      ErrMsg := '找不到下载脚本：' + ScriptPath;
       Exit;
     end;
-  Cmd := '"' + PythonExe + '" "' + ScriptPath + '" --dest "' + ModelsRoot + '" --models ' + ModelId + ' --source modelscope';
-  WorkDir := BaseDir;
+
+  Active := 0;
   FDLocker.Acquire;
   try
-    FDLines.Clear;
-    FDLines.Add('[下载] 模型 ' + ModelId + ' -> ' + ModelsRoot);
-    FDLines.Add('[命令] ' + Cmd);
+    for I := 0 to FDownloads.Count - 1 do
+      begin
+        O := TZSDDownloadTask(FDownloads[I]);
+        O.Lock.Acquire;
+        try
+          if (O.ModelId = Id) and (not O.Done) then
+            begin
+              ErrMsg := '模型 ' + Id + ' 已在后台下载中。';
+              Exit;
+            end;
+          if not O.Done then Inc(Active);
+        finally
+          O.Lock.Release;
+        end;
+      end;
+    if Active >= ZSD_MAX_CONCURRENT_DOWNLOADS then
+      begin
+        ErrMsg := Format('最多同时下载 %d 个模型，请等待已有任务完成后再继续。',
+          [ZSD_MAX_CONCURRENT_DOWNLOADS]);
+        Exit;
+      end;
   finally
     FDLocker.Release;
   end;
-  FDownloadModel := ModelId;
-  FDownloadExit := -1;
-  FDownloadDone := False;
-  FDownloadRunning := True;
+
+  Cmd := '"' + PythonExe + '" "' + ScriptPath + '" --dest "' + ModelsRoot +
+    '" --models ' + Id + ' --source modelscope';
+  T := TZSDDownloadTask.Create(Id);
+  T.AddLine('[下载] 模型 ' + Id + ' -> ' + ModelsRoot);
+  T.AddLine('[命令] ' + Cmd);
   try
-    FDownloadRunner := TShellRunner.Create(Cmd, WorkDir);
-    FDownloadRunner.HideWindow := True;
-    FDownloadRunner.AutoShowStdOut := False;
-    FDownloadRunner.AutoShowStdErr := False;
-    FDownloadRunner.OnStdOutLine := @DoDownloadLine;
-    FDownloadRunner.OnStdErrLine := @DoDownloadLine;
-    FDownloadRunner.OnExit := @DoDownloadExit;
-    if not FDownloadRunner.Start then
+    T.Runner := TShellRunner.Create(Cmd, BaseDir);
+    T.Runner.HideWindow := True;
+    T.Runner.AutoShowStdOut := False;
+    T.Runner.AutoShowStdErr := False;
+    T.Runner.OnStdOutLine := @T.HandleLine;
+    T.Runner.OnStdErrLine := @T.HandleLine;
+    T.Runner.OnExit := @T.HandleExit;
+    T.Running := True;
+    if not T.Runner.Start then
       begin
-        FDLocker.Acquire;
+        ErrMsg := '无法启动下载进程：' + T.Runner.LastError;
+        T.Lock.Acquire;
         try
-          FDLines.Add('[错误] 无法启动下载进程：' + FDownloadRunner.LastError);
+          T.Lines.Add('[错误] ' + ErrMsg);
+          T.Running := False;
+          T.Done := True;
+          T.ExitCode := -1;
         finally
-          FDLocker.Release;
+          T.Lock.Release;
         end;
-        FDownloadRunning := False;
-        FDownloadDone := True;
-        StopDownloadRunner;
+        FreeDownloadTask(T);
+        Exit;
       end;
+    FDLocker.Acquire;
+    try
+      FDownloads.Add(T);
+    finally
+      FDLocker.Release;
+    end;
+    Result := True;
   except
     on E: Exception do
       begin
-        FDLocker.Acquire;
-        try
-          FDLines.Add('[错误] ' + E.ClassName + ': ' + E.Message);
-        finally
-          FDLocker.Release;
-        end;
-        FDownloadRunning := False;
-        FDownloadDone := True;
+        ErrMsg := E.ClassName + ': ' + E.Message;
+        if T.Runner = nil then
+          FreeDownloadTask(T)
+        else
+          begin
+            T.Lock.Acquire;
+            try
+              T.Lines.Add('[错误] ' + ErrMsg);
+              T.Running := False;
+              T.Done := True;
+              T.ExitCode := -1;
+            finally
+              T.Lock.Release;
+            end;
+            FDLocker.Acquire;
+            try
+              if FDownloads.IndexOf(T) < 0 then FDownloads.Add(T);
+            finally
+              FDLocker.Release;
+            end;
+          end;
       end;
   end;
 end;
 
-function TZSDCore.DownloadRunningNow: Boolean;
+function TZSDCore.ActiveDownloadCount: Integer;
+var
+  I: Integer;
+  T: TZSDDownloadTask;
 begin
-  Result := FDownloadRunning;
-  if FDownloadRunning and FDownloadDone then
-    begin
-      FDownloadRunning := False;
-      FDLocker.Acquire;
-      try
-        if FDownloadExit = 0 then
-          FDLines.Add('[完成] 下载进程已退出，退出码 0')
-        else
-          FDLines.Add('[结束] 下载进程已退出，退出码 ' + IntToStr(FDownloadExit));
-      finally
-        FDLocker.Release;
+  Result := 0;
+  FDLocker.Acquire;
+  try
+    for I := 0 to FDownloads.Count - 1 do
+      begin
+        T := TZSDDownloadTask(FDownloads[I]);
+        T.Lock.Acquire;
+        try
+          if not T.Done then Inc(Result);
+        finally
+          T.Lock.Release;
+        end;
       end;
-      StopDownloadRunner;
-    end;
+  finally
+    FDLocker.Release;
+  end;
 end;
 
-function TZSDCore.DownloadModelId: string;
+function TZSDCore.DownloadCount: Integer;
 begin
-  Result := FDownloadModel;
+  FDLocker.Acquire;
+  try
+    Result := FDownloads.Count;
+  finally
+    FDLocker.Release;
+  end;
 end;
 
-function TZSDCore.DrainDownloadLines: string;
+function TZSDCore.DownloadModelAt(Index: Integer; out ModelId, Status: string;
+  out Progress, ExitCode: Integer): Boolean;
+var
+  T: TZSDDownloadTask;
+begin
+  Result := False;
+  ModelId := '';
+  Status := '';
+  Progress := 0;
+  ExitCode := -1;
+  FDLocker.Acquire;
+  try
+    if (Index < 0) or (Index >= FDownloads.Count) then Exit;
+    T := TZSDDownloadTask(FDownloads[Index]);
+  finally
+    FDLocker.Release;
+  end;
+  T.Lock.Acquire;
+  try
+    ModelId := T.ModelId;
+    Progress := T.Progress;
+    ExitCode := T.ExitCode;
+    if T.Done then
+      begin
+        if T.ExitCode = 0 then Status := 'done'
+        else Status := 'failed';
+      end
+    else if T.Running then Status := 'running'
+    else Status := 'queued';
+    Result := True;
+  finally
+    T.Lock.Release;
+  end;
+end;
+
+function TZSDCore.DownloadInfoForModel(const ModelId: string; out Progress: Integer;
+  out Status: string; out ExitCode: Integer): Boolean;
+var
+  I: Integer;
+  T: TZSDDownloadTask;
+begin
+  Result := False;
+  Progress := 0;
+  Status := '';
+  ExitCode := -1;
+  FDLocker.Acquire;
+  try
+    for I := FDownloads.Count - 1 downto 0 do
+      begin
+        T := TZSDDownloadTask(FDownloads[I]);
+        if T.ModelId <> ModelId then Continue;
+        T.Lock.Acquire;
+        try
+          Progress := T.Progress;
+          ExitCode := T.ExitCode;
+          if T.Done then
+            begin
+              if T.ExitCode = 0 then Status := 'done'
+              else Status := 'failed';
+            end
+          else if T.Running then Status := 'running'
+          else Status := 'queued';
+          Result := True;
+        finally
+          T.Lock.Release;
+        end;
+        Break;
+      end;
+  finally
+    FDLocker.Release;
+  end;
+end;
+
+procedure TZSDCore.PollDownloads;
+var
+  I: Integer;
+  Arr: array of TZSDDownloadTask;
+begin
+  FDLocker.Acquire;
+  try
+    SetLength(Arr, FDownloads.Count);
+    for I := 0 to FDownloads.Count - 1 do
+      Arr[I] := TZSDDownloadTask(FDownloads[I]);
+  finally
+    FDLocker.Release;
+  end;
+  for I := 0 to High(Arr) do
+    if (Arr[I].Runner <> nil) and (not Arr[I].Done) then
+      begin
+        // Non-blocking reap: fires OnExit (HandleExit) once the child exits.
+        Arr[I].Runner.WaitForExit(0);
+      end;
+end;
+
+function TZSDCore.DrainDownloadLinesFor(const ModelId: string): string;
+var
+  I: Integer;
+  T: TZSDDownloadTask;
 begin
   Result := '';
   FDLocker.Acquire;
   try
-    if FDLines.Count > 0 then
+    for I := FDownloads.Count - 1 downto 0 do
       begin
-        Result := FDLines.Text;
-        FDLines.Clear;
+        T := TZSDDownloadTask(FDownloads[I]);
+        if T.ModelId <> ModelId then Continue;
+        T.Lock.Acquire;
+        try
+          if T.Lines.Count > 0 then
+            begin
+              Result := T.Lines.Text;
+              T.Lines.Clear;
+            end;
+        finally
+          T.Lock.Release;
+        end;
+        Break;
+      end;
+  finally
+    FDLocker.Release;
+  end;
+end;
+
+function TZSDCore.ConsumeDownloadFinishedSerial: Integer;
+var
+  I: Integer;
+  T: TZSDDownloadTask;
+begin
+  FDLocker.Acquire;
+  try
+    for I := 0 to FDownloads.Count - 1 do
+      begin
+        T := TZSDDownloadTask(FDownloads[I]);
+        T.Lock.Acquire;
+        try
+          if T.Done and (not T.SerialAssigned) then
+            begin
+              T.SerialAssigned := True;
+              Inc(FDownloadFinishedSerial);
+            end;
+        finally
+          T.Lock.Release;
+        end;
+      end;
+    Result := FDownloadFinishedSerial;
+  finally
+    FDLocker.Release;
+  end;
+end;
+
+procedure TZSDCore.ClearFinishedDownloads;
+var
+  I: Integer;
+  T: TZSDDownloadTask;
+begin
+  FDLocker.Acquire;
+  try
+    for I := FDownloads.Count - 1 downto 0 do
+      begin
+        T := TZSDDownloadTask(FDownloads[I]);
+        if not T.Done then Continue;
+        T.Lock.Acquire;
+        try
+          if not T.Done then Continue;
+          if not T.SerialAssigned then
+            begin
+              T.SerialAssigned := True;
+              Inc(FDownloadFinishedSerial);
+            end;
+        finally
+          T.Lock.Release;
+        end;
+        FDownloads.Delete(I);
+        FreeDownloadTask(T);
       end;
   finally
     FDLocker.Release;
@@ -1296,9 +1658,25 @@ begin
 end;
 
 procedure TZSDCore.StopAll;
+var
+  Arr: array of TZSDDownloadTask;
+  I, N: Integer;
 begin
-  StopDownloadRunner;
-  FDownloadRunning := False;
+  if FDLocker <> nil then
+    begin
+      FDLocker.Acquire;
+      try
+        N := FDownloads.Count;
+        SetLength(Arr, N);
+        for I := 0 to N - 1 do
+          Arr[I] := TZSDDownloadTask(FDownloads[I]);
+        FDownloads.Clear;
+      finally
+        FDLocker.Release;
+      end;
+      for I := 0 to N - 1 do
+        FreeDownloadTask(Arr[I]);
+    end;
   StopPool;
 end;
 
